@@ -1,0 +1,423 @@
+"use client";
+
+import { useMemo, useRef, useState } from "react";
+import type { CountryCode } from "libphonenumber-js";
+import { toast } from "sonner";
+import {
+  AlertTriangle,
+  BookmarkPlus,
+  CheckCircle2,
+  Download,
+  FileUp,
+  QrCode,
+  Sparkles,
+  XCircle,
+} from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { CountryPicker, Flag } from "@/components/tool/country-picker";
+import { CopyButton } from "@/components/tool/link-output";
+import { TemplatePicker } from "@/components/tool/message-field";
+import { SAMPLE_CSV, guessColumns, parseCsv, toCsv, type ColumnKey } from "@/lib/csv";
+import { analyzePhone, isUsablePhone, type PhoneStatus } from "@/lib/phone";
+import { buildWaLink } from "@/lib/whatsapp";
+import { isCountryCode } from "@/lib/countries";
+import { addLinks } from "@/lib/links";
+import { rememberCountry, usePreferredCountry } from "@/lib/preferences";
+import { downloadBlob, downloadText, slugify } from "@/lib/download";
+import { DEFAULT_QR_OPTIONS, toPngBlob } from "@/lib/qr";
+
+const MAX_ROWS = 5000;
+const PAGE = 100;
+const NONE = "__none";
+
+const FIELD_LABELS: Record<ColumnKey, string> = {
+  phone: "Phone column",
+  country: "Country column (ISO code)",
+  message: "Message column",
+  label: "Name column",
+};
+
+type Row = {
+  index: number;
+  label: string;
+  input: string;
+  country: CountryCode;
+  status: PhoneStatus;
+  note: string;
+  international: string;
+  e164: string;
+  digits: string;
+  message: string;
+  url: string;
+};
+
+function varKey(header: string) {
+  return header.trim().toLowerCase().replace(/\s+/g, "_");
+}
+
+export function BulkTool() {
+  const preferred = usePreferredCountry();
+  const [countryChoice, setCountry] = useState<CountryCode | null>(null);
+  const defaultCountry = countryChoice ?? preferred;
+  const [csvText, setCsvText] = useState("");
+  const [fileName, setFileName] = useState<string | null>(null);
+  const [mappingOverride, setMapping] = useState<Partial<Record<ColumnKey, string>> | null>(null);
+  const [defaultMessage, setDefaultMessage] = useState("");
+  const [visible, setVisible] = useState(PAGE);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const parsed = useMemo(() => (csvText.trim() ? parseCsv(csvText) : null), [csvText]);
+  const mapping = mappingOverride ?? (parsed ? guessColumns(parsed.headers) : {});
+  const tooMany = (parsed?.rows.length ?? 0) > MAX_ROWS;
+
+  const rows: Row[] = useMemo(() => {
+    if (!parsed || !mapping.phone) return [];
+    return parsed.rows.slice(0, MAX_ROWS).map((r, i) => {
+      const rawCountry = mapping.country ? r[mapping.country]?.trim().toUpperCase() : "";
+      const country = (rawCountry && isCountryCode(rawCountry) ? rawCountry : defaultCountry) as CountryCode;
+      const input = (r[mapping.phone!] ?? "").trim();
+      const result = analyzePhone(input, country);
+      const vars: Record<string, string> = {};
+      for (const [k, v] of Object.entries(r)) vars[varKey(k)] = v ?? "";
+      const rowMessage = mapping.message ? (r[mapping.message] ?? "").trim() : "";
+      const template = rowMessage || defaultMessage;
+      const message = template.replace(/\{([a-z0-9_ ]+)\}/gi, (whole, key: string) => {
+        const v = vars[varKey(key)];
+        return v?.trim() ? v.trim() : whole;
+      });
+      const ok = isUsablePhone(result);
+      return {
+        index: i + 1,
+        label: mapping.label ? (r[mapping.label] ?? "").trim() : "",
+        input,
+        country: result.country ?? country,
+        status: result.status,
+        note: result.status === "empty" ? "Missing number" : result.message,
+        international: result.international,
+        e164: result.e164,
+        digits: result.digits,
+        message,
+        url: ok ? buildWaLink(result.digits, message) : "",
+      };
+    });
+  }, [parsed, mapping.phone, mapping.country, mapping.message, mapping.label, defaultCountry, defaultMessage]);
+
+  const counts = rows.reduce(
+    (acc, r) => {
+      if (r.status === "valid") acc.valid++;
+      else if (r.status === "possible") acc.possible++;
+      else acc.invalid++;
+      return acc;
+    },
+    { valid: 0, possible: 0, invalid: 0 },
+  );
+  const usable = rows.filter((r) => r.url);
+
+  const loadText = (text: string, name: string | null) => {
+    setCsvText(text);
+    setFileName(name);
+    setMapping(null);
+    setVisible(PAGE);
+  };
+
+  const onFile = async (file: File | undefined) => {
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("That file is over 5 MB. Split it into smaller files.");
+      return;
+    }
+    loadText(await file.text(), file.name);
+  };
+
+  const exportCsv = () => {
+    const csv = toCsv(
+      ["row", "name", "input", "country", "e164", "status", "message", "whatsapp_link"],
+      rows.map((r) => [r.index, r.label, r.input, r.country, r.e164, r.status, r.message, r.url]),
+    );
+    downloadText(csv, `${slugify(fileName?.replace(/\.csv$/i, "") ?? "", "whatsapp")}-links.csv`, "text/csv");
+  };
+
+  const saveAll = () => {
+    addLinks(
+      usable.map((r) => ({
+        label: r.label || r.international,
+        country: r.country,
+        phoneInput: r.international,
+        digits: r.digits,
+        message: r.message,
+        url: r.url,
+      })),
+    );
+    toast.success(`${usable.length} link${usable.length === 1 ? "" : "s"} saved to My links`);
+  };
+
+  const downloadQr = async (r: Row) => {
+    const blob = await toPngBlob(r.url, DEFAULT_QR_OPTIONS, 1024);
+    if (blob) downloadBlob(blob, `${slugify(r.label || r.digits)}-qr.png`);
+  };
+
+  const setField = (key: ColumnKey, value: string | null) => {
+    setMapping({ ...mapping, [key]: !value || value === NONE ? undefined : value });
+  };
+
+  return (
+    <div className="grid gap-6">
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>1. Add your CSV</CardTitle>
+            <CardDescription>
+              One contact per row with a phone column. Optional: name, country (ISO code like US, GB) and message.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4">
+            <div
+              className="grid place-items-center gap-2 rounded-xl border-2 border-dashed bg-muted/30 px-4 py-6 text-center"
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                onFile(e.dataTransfer.files?.[0]);
+              }}
+            >
+              <FileUp className="size-6 text-muted-foreground" aria-hidden="true" />
+              <p className="text-sm">
+                Drop a .csv file here or{" "}
+                <button type="button" className="font-medium text-primary underline-offset-2 hover:underline" onClick={() => fileRef.current?.click()}>
+                  browse
+                </button>
+              </p>
+              {fileName && <p className="text-xs text-muted-foreground">Loaded: {fileName}</p>}
+              <input
+                ref={fileRef}
+                type="file"
+                accept=".csv,text/csv,text/plain"
+                className="sr-only"
+                onChange={(e) => {
+                  onFile(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+                aria-label="Upload CSV file"
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="csv-paste">…or paste CSV</Label>
+              <Textarea
+                id="csv-paste"
+                rows={5}
+                className="max-h-48 font-mono text-xs"
+                placeholder={"name,phone,country,message\nStore,+1 415 555 2671,US,Hello!"}
+                value={csvText}
+                onChange={(e) => loadText(e.target.value, null)}
+              />
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="secondary" size="sm" onClick={() => loadText(SAMPLE_CSV, "sample.csv")}>
+                <Sparkles /> Try sample data
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => downloadText("﻿" + SAMPLE_CSV, "chatlink-sample.csv", "text/csv")}>
+                <Download /> Download template
+              </Button>
+            </div>
+            {parsed?.errors.length ? (
+              <p className="text-xs text-warning">{parsed.errors.join(" · ")}</p>
+            ) : null}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>2. Map columns & message</CardTitle>
+            <CardDescription>Columns are detected automatically. Adjust if needed.</CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4">
+            <div className="grid gap-2">
+              <Label>Default country (for numbers without +code)</Label>
+              <CountryPicker
+                value={defaultCountry}
+                onChange={(c) => {
+                  setCountry(c);
+                  rememberCountry(c);
+                }}
+                className="w-fit"
+              />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {(Object.keys(FIELD_LABELS) as ColumnKey[]).map((key) => (
+                <div key={key} className="grid gap-1.5">
+                  <Label className="text-xs">
+                    {FIELD_LABELS[key]}
+                    {key === "phone" && <span className="text-destructive"> *</span>}
+                  </Label>
+                  <Select
+                    value={mapping[key] ?? NONE}
+                    onValueChange={(v) => setField(key, v as string | null)}
+                    disabled={!parsed}
+                  >
+                    <SelectTrigger className="h-9 w-full">
+                      <SelectValue>{(v: string) => (v === NONE ? "— None —" : v)}</SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {key !== "phone" && <SelectItem value={NONE}>— None —</SelectItem>}
+                      {(parsed?.headers ?? []).filter(Boolean).map((h) => (
+                        <SelectItem key={h} value={h}>
+                          {h}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              ))}
+            </div>
+            <div className="grid gap-2">
+              <div className="flex items-end justify-between gap-2">
+                <Label htmlFor="bulk-message">Default message</Label>
+                <TemplatePicker onPick={setDefaultMessage} />
+              </div>
+              <Textarea
+                id="bulk-message"
+                rows={3}
+                value={defaultMessage}
+                onChange={(e) => setDefaultMessage(e.target.value)}
+                placeholder="Hi {name}! Thanks for visiting."
+              />
+              <p className="text-xs text-muted-foreground">
+                Used when a row has no message. Insert any column with {"{column_name}"}
+                {parsed?.headers.length ? (
+                  <>
+                    {" "}— available:{" "}
+                    {parsed.headers.filter(Boolean).map((h) => (
+                      <code key={h} className="mx-0.5 rounded bg-muted px-1">{`{${varKey(h)}}`}</code>
+                    ))}
+                  </>
+                ) : null}
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>3. Your links</CardTitle>
+          <CardDescription>
+            Format checks use international numbering rules. They can&apos;t tell whether a number has WhatsApp.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-4">
+          {!parsed ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">Add a CSV to generate links.</p>
+          ) : !mapping.phone ? (
+            <p className="py-6 text-center text-sm text-warning">Choose which column holds the phone numbers.</p>
+          ) : (
+            <>
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant="secondary" className="gap-1">
+                  <CheckCircle2 className="text-primary" /> {counts.valid} valid
+                </Badge>
+                <Badge variant="secondary" className="gap-1">
+                  <AlertTriangle className="text-warning" /> {counts.possible} to check
+                </Badge>
+                <Badge variant="secondary" className="gap-1">
+                  <XCircle className="text-destructive" /> {counts.invalid} invalid
+                </Badge>
+                {tooMany && (
+                  <span className="text-xs text-warning">Only the first {MAX_ROWS.toLocaleString()} rows are processed.</span>
+                )}
+                <div className="ml-auto flex flex-wrap gap-2">
+                  <CopyButton
+                    text={usable.map((r) => r.url).join("\n")}
+                    label="Copy all links"
+                    size="sm"
+                    toastMessage={`${usable.length} links copied`}
+                  />
+                  <Button size="sm" variant="outline" onClick={saveAll} disabled={usable.length === 0}>
+                    <BookmarkPlus /> Save to My links
+                  </Button>
+                  <Button size="sm" onClick={exportCsv} disabled={rows.length === 0}>
+                    <Download /> Export CSV
+                  </Button>
+                </div>
+              </div>
+
+              <div className="overflow-x-auto rounded-lg border">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-10">#</TableHead>
+                      <TableHead>Name</TableHead>
+                      <TableHead>Number</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead className="min-w-64">Link</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {rows.slice(0, visible).map((r) => (
+                      <TableRow key={r.index}>
+                        <TableCell className="text-muted-foreground tabular-nums">{r.index}</TableCell>
+                        <TableCell className="max-w-40 truncate">{r.label || "—"}</TableCell>
+                        <TableCell>
+                          <span className="flex items-center gap-2 tabular-nums">
+                            <Flag code={r.country} />
+                            {r.international || r.input || "—"}
+                          </span>
+                        </TableCell>
+                        <TableCell>
+                          {r.status === "valid" ? (
+                            <Badge className="bg-primary/15 text-primary">Valid</Badge>
+                          ) : r.status === "possible" ? (
+                            <Badge className="bg-warning/15 text-warning" title={r.note}>Check</Badge>
+                          ) : (
+                            <Badge variant="destructive" title={r.note}>Invalid</Badge>
+                          )}
+                        </TableCell>
+                        <TableCell className="max-w-80">
+                          {r.url ? (
+                            <span className="block truncate font-mono text-xs" title={r.url}>{r.url}</span>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">{r.note}</span>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex justify-end gap-1">
+                            <CopyButton text={r.url} size="icon-sm" variant="ghost" label={`Copy link for row ${r.index}`} />
+                            <Button
+                              size="icon-sm"
+                              variant="ghost"
+                              disabled={!r.url}
+                              onClick={() => downloadQr(r)}
+                              aria-label={`Download QR code for row ${r.index}`}
+                            >
+                              <QrCode />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+              {rows.length > visible && (
+                <Button variant="outline" className="mx-auto" onClick={() => setVisible((v) => v + PAGE * 5)}>
+                  Show more ({rows.length - visible} remaining)
+                </Button>
+              )}
+            </>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

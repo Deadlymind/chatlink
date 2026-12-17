@@ -1,36 +1,140 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ChatLink
 
-## Getting Started
+Free WhatsApp link, QR code and website chat button generator for businesses.
+Everything runs in the browser: no backend, no database, no accounts, no tracking, no paid APIs.
 
-First, run the development server:
+## Features
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+| Page | What it does |
+| --- | --- |
+| `/` | Link generator: country picker with flags and dialing codes, number validation (libphonenumber-js), prefilled message, templates, live chat mockup, QR tab, copy/open/save, recent links, FAQ landing page |
+| `/qr-code` | QR generator from a number, a pasted wa.me link or a saved link. Colors, rounded dots, error correction, quiet zone, PNG (256–2048 px) and SVG download, copy SVG code |
+| `/bulk` | Bulk links from CSV (upload, drag-and-drop or paste), auto column detection, default country, per-row `{column}` placeholders, validation summary, per-row QR PNG, CSV export, save to My links |
+| `/website-button` | Floating chat button builder: color, position, size, offset, text label, welcome bubble (title, text, delay, dismiss memory), live sandboxed preview (desktop/mobile, light/dark site), copy full snippet or HTML/CSS/JS separately |
+| `/contact-card` | One-file HTML contact card with chat button, inline SVG QR, email/website/address, accent color, light/dark |
+| `/templates` | Customer service, e-commerce, order confirmation, appointment and sales templates with placeholders |
+| `/links` | Saved links (localStorage): search, edit, duplicate, delete with undo, QR PNG, CSV export, clear all |
+
+Light/dark mode follows the system and can be toggled in the header.
+
+### What ChatLink deliberately does not do
+
+- It does not send messages, automate chats or use the WhatsApp API. Links only open a chat with a prefilled message; a person still taps send.
+- It does not check whether a number has a WhatsApp account. "Valid" means the number matches its country's numbering plan.
+- It does not shorten links or proxy them through a server. QR codes contain the `wa.me` link itself, so they never expire.
+
+## Link format
+
+```
+https://wa.me/<digits>?text=<encodeURIComponent(message)>
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- The number is parsed with `libphonenumber-js/max` and output as E.164 digits without `+` (for example `14155552671`). Input may include spaces, brackets, dashes, a national trunk `0`, or an international `+`/`00` prefix.
+- The message is normalised (CRLF → LF, trailing whitespace trimmed) and encoded with `encodeURIComponent`, so emoji, accents, line breaks and `& # ? "` survive.
+- See [`src/lib/whatsapp.ts`](src/lib/whatsapp.ts) and [`src/lib/phone.ts`](src/lib/phone.ts).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Privacy and storage
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+All data stays in the browser's `localStorage`:
 
-## Learn More
+| Key | Contents |
+| --- | --- |
+| `chatlink:links:v1` | Saved links (max 500) |
+| `chatlink:country` | Last selected country |
+| `chatlink:button:v1` | Website button settings |
+| `chatlink:card:v1` | Contact card settings |
+| `theme` | Light/dark preference (next-themes) |
 
-To learn more about Next.js, take a look at the following resources:
+CSV files are read with `File.text()` and parsed locally. Generated embed code loads nothing external. CSV exports neutralise spreadsheet formula injection (cells starting with `= + - @`).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Tech stack
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Next.js 16 (App Router, Turbopack) · TypeScript · Tailwind CSS 4 · shadcn/ui (Base UI) · Lucide · libphonenumber-js · qrcode · papaparse · next-themes · sonner.
 
-## Deploy on Vercel
+Flag SVGs in `public/flags` come from [country-flag-icons](https://gitlab.com/catamphetamine/country-flag-icons) (MIT) and are served locally.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Development
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Requires Node.js 20.9+ (tested with Node 22).
+
+```bash
+npm install
+npm run dev          # http://localhost:3000
+```
+
+Quality checks:
+
+```bash
+npm run lint         # ESLint (next/core-web-vitals + TypeScript)
+npm run typecheck    # tsc --noEmit
+npm run build        # production build
+npm run check        # all three
+```
+
+## Configuration
+
+Copy `.env.example` to `.env.local` and set your public URL. It's used for canonical URLs, Open Graph tags, `sitemap.xml` and `robots.txt`:
+
+```
+NEXT_PUBLIC_SITE_URL=https://your-domain.com
+```
+
+It's read at build time, so set it in your host's environment before building.
+
+## Deployment
+
+Every route is prerendered as static content, so you can deploy either as a Node app or as plain static files.
+
+### Vercel (simplest)
+
+1. Push the repo to GitHub/GitLab/Bitbucket and import it in Vercel.
+2. Framework preset: Next.js (auto-detected). No build settings to change.
+3. Add `NEXT_PUBLIC_SITE_URL` under Project → Settings → Environment Variables.
+4. Deploy.
+
+### Any static host (Netlify, Cloudflare Pages, GitHub Pages, S3, nginx)
+
+```bash
+npm run build:static   # writes plain HTML/CSS/JS to ./out
+```
+
+On Windows PowerShell, use `$env:STATIC_EXPORT="1"; npx next build` (the npm script uses POSIX env syntax).
+
+Then upload `out/`:
+
+- **Netlify**: build command `npm run build:static`, publish directory `out`.
+- **Cloudflare Pages**: build command `npm run build:static`, output directory `out`.
+- **GitHub Pages**: publish `out/` with an Actions workflow. If the site lives under a sub-path (`user.github.io/chatlink`), add `basePath: "/chatlink"` to `next.config.ts`.
+- **nginx / Apache / S3**: serve `out/` as the web root. Pages are emitted as `bulk.html` etc.; for clean URLs use `try_files $uri $uri.html $uri/ =404;` (nginx) or enable "index/extension" rewrites on your host.
+
+### Node server (VPS, Docker, Render, Railway)
+
+```bash
+npm ci
+npm run build
+npm start            # serves on port 3000 (set PORT to change)
+```
+
+## Project structure
+
+```
+src/
+  app/                  routes, metadata, sitemap, robots, manifest
+  components/
+    tool/               generator, QR, bulk, button, card, templates, saved links
+    ui/                 shadcn/ui components
+  lib/
+    phone.ts            parsing & validation (libphonenumber-js)
+    whatsapp.ts         wa.me link building/parsing
+    qr.ts               QR matrix → SVG/PNG
+    embed.ts            website button code generator
+    card.ts             HTML contact card generator
+    csv.ts              CSV parse/export
+    links.ts, storage.ts, preferences.ts   localStorage stores
+    templates.ts        message templates
+public/flags/           local country flag SVGs
+```
+
+## Disclaimer
+
+ChatLink is independent and not affiliated with, endorsed by or sponsored by WhatsApp or Meta Platforms, Inc. WhatsApp is a trademark of its owner.
