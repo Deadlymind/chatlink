@@ -40,6 +40,9 @@ export function SiteFooter() {
             <li>
               <a href="https://deadlymind.com/loadout" className="hover:text-foreground">More free tools</a>
             </li>
+            <li>
+              <a href="https://github.com/Deadlymind/chatlink" className="hover:text-foreground">Source on GitHub</a>
+            </li>
           </ul>
         </div>
       </div>
