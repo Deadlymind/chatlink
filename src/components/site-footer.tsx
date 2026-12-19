@@ -37,6 +37,9 @@ export function SiteFooter() {
             <li>
               <Link href="/#how-it-works" className="hover:text-foreground">How it works</Link>
             </li>
+            <li>
+              <a href="https://deadlymind.com/loadout" className="hover:text-foreground">More free tools</a>
+            </li>
           </ul>
         </div>
       </div>
