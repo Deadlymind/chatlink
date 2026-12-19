@@ -98,7 +98,9 @@ Every route is prerendered as static content, so you can deploy either as a Node
 npm run build:static   # writes plain HTML/CSS/JS to ./out
 ```
 
-On Windows PowerShell, use `$env:STATIC_EXPORT="1"; npx next build` (the npm script uses POSIX env syntax).
+On Windows PowerShell, use `$env:STATIC_EXPORT="1"; npm run build` (the npm script uses POSIX env syntax).
+
+`scripts/fix-export.mjs` runs after every `npm run build` (npm `postbuild`). Next.js 16 writes the per-segment link-prefetch files into nested folders when the build runs on Windows, which makes in-site link clicks request files that are not there. The script renames them to the file names the browser asks for. It does nothing on macOS and Linux, where the export is already correct.
 
 Then upload `out/`:
 

@@ -5,10 +5,11 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "postbuild": "node scripts/fix-export.mjs",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "build:static": "STATIC_EXPORT=1 next build",
+    "build:static": "STATIC_EXPORT=1 npm run build",
     "check": "npm run lint && npm run typecheck && npm run build"
   },
   "dependencies": {
