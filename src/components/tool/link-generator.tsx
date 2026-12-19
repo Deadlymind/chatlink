@@ -112,7 +112,7 @@ function GeneratorForm({
   };
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
       <Card className="shadow-sm">
         <CardHeader>
           <CardTitle className="text-xl">
@@ -168,7 +168,7 @@ function GeneratorForm({
         </CardContent>
       </Card>
 
-      <div className="grid content-start gap-6">
+      <div className="grid grid-cols-1 content-start gap-6">
         <Tabs defaultValue="preview">
           <TabsList className="w-full">
             <TabsTrigger value="preview">Chat preview</TabsTrigger>
