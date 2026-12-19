@@ -39,7 +39,11 @@ export function parseCsv(text: string): CsvParseResult {
   return {
     headers: result.meta.fields ?? [],
     rows: result.data,
-    errors: result.errors.slice(0, 5).map((e) => `Row ${(e.row ?? 0) + 2}: ${e.message}`),
+    // A one-column file has no delimiter to detect; that is not a problem worth a warning.
+    errors: result.errors
+      .filter((e) => e.code !== "UndetectableDelimiter")
+      .slice(0, 5)
+      .map((e) => `Row ${(e.row ?? 0) + 2}: ${e.message}`),
   };
 }
 

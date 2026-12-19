@@ -34,7 +34,8 @@ export function QrTool() {
   const links = useSavedLinks();
 
   const phone = useMemo(() => analyzePhone(phoneInput, country), [phoneInput, country]);
-  const pastedParsed = parseWaLink(pasted.trim());
+  const pastedLink = pasted.trim();
+  const pastedParsed = parseWaLink(pastedLink === "" || /^https?:\/\//i.test(pastedLink) ? pastedLink : `https://${pastedLink}`);
   const saved = links.find((l) => l.id === savedId);
 
   let value = "";

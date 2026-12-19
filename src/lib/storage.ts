@@ -11,8 +11,11 @@ export function createLocalStore<T>(key: string, fallback: T, validate?: (v: unk
   const listeners = new Set<() => void>();
   let cachedRaw: string | null | undefined;
   let cachedValue: T = fallback;
+  /** True after a failed write: the value then lives in memory only, until a write succeeds. */
+  let memoryOnly = false;
 
   function read(): T {
+    if (memoryOnly) return cachedValue;
     let raw: string | null = null;
     try {
       raw = window.localStorage.getItem(key);
@@ -38,8 +41,10 @@ export function createLocalStore<T>(key: string, fallback: T, validate?: (v: unk
     const value = typeof next === "function" ? (next as (prev: T) => T)(read()) : next;
     try {
       window.localStorage.setItem(key, JSON.stringify(value));
+      memoryOnly = false;
     } catch {
       // Storage full or unavailable (private mode). Keep in memory for this session.
+      memoryOnly = true;
       cachedRaw = undefined;
       cachedValue = value;
     }

@@ -56,8 +56,8 @@ export function generateEmbed(cfg: ButtonConfig): EmbedCode {
   const withLabel = cfg.showLabel && cfg.label.trim().length > 0;
   const delayMs = Math.max(0, Math.min(60, cfg.welcomeDelay)) * 1000;
 
-  const css = `.clk-wrap{position:fixed;bottom:${offset}px;${side}:${offset}px;z-index:2147483000;display:flex;flex-direction:column;align-items:${align};gap:12px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.4}
-.clk-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:${size.box}px;min-width:${size.box}px;padding:0 ${withLabel ? Math.round(size.box / 3) : 0}px;border-radius:${size.box}px;background:${color};color:${fg};text-decoration:none;font-size:${size.font}px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.18),0 2px 6px rgba(0,0,0,.12);transition:transform .2s ease,box-shadow .2s ease}
+  const css = `.clk-wrap{position:fixed;bottom:${offset}px;${side}:${offset}px;z-index:2147483000;display:flex;flex-direction:column;align-items:${align};gap:12px;pointer-events:none;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.4}
+.clk-btn{pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;gap:10px;height:${size.box}px;min-width:${size.box}px;padding:0 ${withLabel ? Math.round(size.box / 3) : 0}px;border-radius:${size.box}px;background:${color};color:${fg};text-decoration:none;font-size:${size.font}px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.18),0 2px 6px rgba(0,0,0,.12);transition:transform .2s ease,box-shadow .2s ease}
 .clk-btn:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(0,0,0,.22),0 3px 8px rgba(0,0,0,.14)}
 .clk-btn:focus-visible{outline:3px solid ${color};outline-offset:3px}
 .clk-btn svg{width:${size.icon}px;height:${size.icon}px;flex:none}

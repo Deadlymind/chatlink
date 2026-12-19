@@ -52,14 +52,18 @@ export function saveLink(input: Omit<SavedLink, "id" | "createdAt" | "updatedAt"
   return saved;
 }
 
-export function addLinks(items: Omit<SavedLink, "id" | "createdAt" | "updatedAt">[]) {
+/** Adds as many of the links as there is room for and returns how many were added. Links already saved are never dropped. */
+export function addLinks(items: Omit<SavedLink, "id" | "createdAt" | "updatedAt">[]): number {
   const now = Date.now();
-  linksStore.write((prev) =>
-    [
-      ...items.map((item, i) => ({ ...item, id: newId(), createdAt: now + i, updatedAt: now + i })),
-      ...prev,
-    ].slice(0, MAX_SAVED_LINKS),
-  );
+  let added = 0;
+  linksStore.write((prev) => {
+    const fresh = items
+      .slice(0, Math.max(0, MAX_SAVED_LINKS - prev.length))
+      .map((item, i) => ({ ...item, id: newId(), createdAt: now + i, updatedAt: now + i }));
+    added = fresh.length;
+    return [...fresh, ...prev];
+  });
+  return added;
 }
 
 export function duplicateLink(id: string): SavedLink | undefined {

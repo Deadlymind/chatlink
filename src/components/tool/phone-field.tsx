@@ -6,7 +6,7 @@ import { AlertTriangle, CheckCircle2, Info } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CountryPicker } from "@/components/tool/country-picker";
-import type { PhoneResult } from "@/lib/phone";
+import { cleanPhoneInput, type PhoneResult } from "@/lib/phone";
 import { getCountry } from "@/lib/countries";
 import { cn } from "@/lib/utils";
 
@@ -31,7 +31,7 @@ export function PhoneField({
 
   /** If the user typed a full international number, switch the picker to match. */
   const handleBlur = () => {
-    if (result.country && result.country !== country && value.trim().match(/^(\+|00)/)) {
+    if (result.country && result.country !== country && cleanPhoneInput(value).startsWith("+")) {
       onCountryChange(result.country);
       onChange(result.national || value);
     }

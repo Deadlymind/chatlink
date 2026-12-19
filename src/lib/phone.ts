@@ -1,5 +1,6 @@
 import {
   getCountryCallingCode,
+  parseDigits,
   parsePhoneNumberFromString,
   validatePhoneNumberLength,
   type CountryCode,
@@ -37,13 +38,17 @@ const LENGTH_MESSAGES: Record<string, string> = {
   NOT_A_NUMBER: "Enter digits only.",
 };
 
-/** Normalise user input: "00" international prefix becomes "+", stray characters are dropped. */
+/**
+ * Normalise user input: "00" international prefix becomes "+", stray characters are dropped.
+ * Anything before the first digit or plus is ignored ("tel:", an opening bracket, the invisible
+ * direction marks that come with a number copied from a phone), and Arabic-Indic, Persian and
+ * full-width digits are read as digits.
+ */
 export function cleanPhoneInput(raw: string): string {
-  let value = raw.trim();
-  if (value.startsWith("00")) value = "+" + value.slice(2);
-  const hasPlus = value.startsWith("+");
-  const digits = value.replace(/\D/g, "");
-  return hasPlus ? `+${digits}` : digits;
+  const lead = raw.replace(/^[^\p{Nd}+＋]+/u, "");
+  const digits = parseDigits(lead);
+  if (/^[+＋]/.test(lead)) return `+${digits}`;
+  return digits.startsWith("00") ? `+${digits.slice(2)}` : digits;
 }
 
 /**

@@ -35,11 +35,13 @@ export function LinksManager() {
   const hydrated = useHydrated();
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
+  // Match on the phone number only when the search is a number; "shop 2" must not match every number with a 2.
+  const qDigits = /^[\d\s+().-]+$/.test(q) ? q.replace(/\D/g, "") : "";
   const filtered = q
     ? links.filter(
         (l) =>
           l.label.toLowerCase().includes(q) ||
-          l.digits.includes(q.replace(/\D/g, "") || "\u0000") ||
+          (qDigits !== "" && l.digits.includes(qDigits)) ||
           l.message.toLowerCase().includes(q),
       )
     : links;

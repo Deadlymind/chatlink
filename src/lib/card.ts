@@ -36,7 +36,9 @@ export const DEFAULT_CARD: CardConfig = {
 
 function initials(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
-  return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase() || "?";
+  // Take whole characters, so a name that starts with an emoji does not give half of one.
+  const first = (s?: string) => (s ? [...s][0] : "");
+  return (first(parts[0]) + (parts.length > 1 ? first(parts[parts.length - 1]) : "")).toUpperCase() || "?";
 }
 
 export function generateCard(cfg: CardConfig): string {

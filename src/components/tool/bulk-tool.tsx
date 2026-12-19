@@ -93,7 +93,7 @@ export function BulkTool() {
       for (const [k, v] of Object.entries(r)) vars[varKey(k)] = v ?? "";
       const rowMessage = mapping.message ? (r[mapping.message] ?? "").trim() : "";
       const template = rowMessage || defaultMessage;
-      const message = template.replace(/\{([a-z0-9_ ]+)\}/gi, (whole, key: string) => {
+      const message = template.replace(/\{([^{}\n]+)\}/g, (whole, key: string) => {
         const v = vars[varKey(key)];
         return v?.trim() ? v.trim() : whole;
       });
@@ -126,9 +126,11 @@ export function BulkTool() {
   const usable = rows.filter((r) => r.url);
 
   const loadText = (text: string, name: string | null) => {
+    // Keep a manual column choice while the header row stays the same (fixing a typo in a row must not reset it).
+    const header = (t: string) => t.split(/\r?\n/, 1)[0];
+    if (header(text) !== header(csvText)) setMapping(null);
     setCsvText(text);
     setFileName(name);
-    setMapping(null);
     setVisible(PAGE);
   };
 
@@ -150,7 +152,7 @@ export function BulkTool() {
   };
 
   const saveAll = () => {
-    addLinks(
+    const added = addLinks(
       usable.map((r) => ({
         label: r.label || r.international,
         country: r.country,
@@ -160,7 +162,9 @@ export function BulkTool() {
         url: r.url,
       })),
     );
-    toast.success(`${usable.length} link${usable.length === 1 ? "" : "s"} saved to My links`);
+    if (added === 0) toast.error("My links is full (500 links). Delete some links first.");
+    else if (added < usable.length) toast.warning(`Saved ${added} of ${usable.length} links. My links holds 500 links at most.`);
+    else toast.success(`${added} link${added === 1 ? "" : "s"} saved to My links`);
   };
 
   const downloadQr = async (r: Row) => {

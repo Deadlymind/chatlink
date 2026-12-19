@@ -25,6 +25,8 @@ export function parseWaLink(url: string): { digits: string; message: string } | 
   try {
     const u = new URL(url);
     if (u.hostname === "wa.me") {
+      // Short links (wa.me/message/CODE, wa.me/qr/CODE) carry a code, not a phone number.
+      if (/[a-z]/i.test(decodeURIComponent(u.pathname))) return null;
       const digits = u.pathname.replace(/\D/g, "");
       return { digits, message: u.searchParams.get("text") ?? "" };
     }
