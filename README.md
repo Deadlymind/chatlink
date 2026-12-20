@@ -1,5 +1,7 @@
 # ChatLink
 
+**Live site: [chatlink.deadlymind.com](https://chatlink.deadlymind.com)**
+
 Free WhatsApp link, QR code and website chat button generator for businesses.
 Everything runs in the browser: no backend, no database, no accounts, no tracking, no paid APIs.
 
