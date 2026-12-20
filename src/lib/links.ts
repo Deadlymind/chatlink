@@ -37,17 +37,21 @@ export const linksStore = createLocalStore<SavedLink[]>("chatlink:links:v1", [],
 
 export const useSavedLinks = linksStore.useValue;
 
-export function saveLink(input: Omit<SavedLink, "id" | "createdAt" | "updatedAt">, id?: string): SavedLink {
+/** Returns null when the link is new and My links is full. Links already saved are never dropped. */
+export function saveLink(input: Omit<SavedLink, "id" | "createdAt" | "updatedAt">, id?: string): SavedLink | null {
   const now = Date.now();
-  let saved!: SavedLink;
+  let saved = null as SavedLink | null;
   linksStore.write((prev) => {
     const existing = id ? prev.find((l) => l.id === id) : undefined;
     if (existing) {
-      saved = { ...existing, ...input, updatedAt: now };
-      return prev.map((l) => (l.id === id ? saved : l));
+      const updated: SavedLink = { ...existing, ...input, updatedAt: now };
+      saved = updated;
+      return prev.map((l) => (l.id === id ? updated : l));
     }
-    saved = { ...input, id: newId(), createdAt: now, updatedAt: now };
-    return [saved, ...prev].slice(0, MAX_SAVED_LINKS);
+    if (prev.length >= MAX_SAVED_LINKS) return prev;
+    const fresh: SavedLink = { ...input, id: newId(), createdAt: now, updatedAt: now };
+    saved = fresh;
+    return [fresh, ...prev];
   });
   return saved;
 }
@@ -70,7 +74,7 @@ export function duplicateLink(id: string): SavedLink | undefined {
   let copy: SavedLink | undefined;
   linksStore.write((prev) => {
     const idx = prev.findIndex((l) => l.id === id);
-    if (idx === -1) return prev;
+    if (idx === -1 || prev.length >= MAX_SAVED_LINKS) return prev;
     const now = Date.now();
     copy = { ...prev[idx], id: newId(), label: `${prev[idx].label || "Link"} (copy)`, createdAt: now, updatedAt: now };
     const next = [...prev];
@@ -84,8 +88,15 @@ export function deleteLink(id: string) {
   linksStore.write((prev) => prev.filter((l) => l.id !== id));
 }
 
-export function restoreLinks(links: SavedLink[]) {
-  linksStore.write(links);
+/** Puts back the given links that are missing now. Links added or edited since are kept. */
+export function restoreLinks(links: SavedLink[], index = Infinity) {
+  linksStore.write((prev) => {
+    const missing = links.filter((l) => !prev.some((p) => p.id === l.id));
+    if (missing.length === 0) return prev;
+    const next = [...prev];
+    next.splice(Math.min(index, next.length), 0, ...missing);
+    return next;
+  });
 }
 
 export function clearLinks() {

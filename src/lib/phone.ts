@@ -61,11 +61,31 @@ export function cleanPhoneInput(raw: string): string {
 export function analyzePhone(raw: string, country: CountryCode): PhoneResult {
   const cleaned = cleanPhoneInput(raw);
   if (!cleaned || cleaned === "+") return EMPTY;
+  // Excel writes a long number as "4.47912E+11"; the digits left over are not the real number.
+  if (/\d(?:[.,]\d+)?e\+?\d+\s*$/i.test(raw)) {
+    return {
+      ...EMPTY,
+      status: "invalid",
+      message: "A spreadsheet shortened this number (like 4.47E+11). Format the column as text and export again.",
+    };
+  }
 
   const isInternational = cleaned.startsWith("+");
-  const parsed = isInternational
+  let parsed = isInternational
     ? parsePhoneNumberFromString(cleaned)
     : parsePhoneNumberFromString(cleaned, country);
+  const callingCode = getCountryCallingCode(country);
+  if (isInternational && !/^[^\p{Nd}+＋]*[+＋]/u.test(raw) && !parsed?.isValid()) {
+    // "00…" was read as "+…", but some exit codes are longer (0011 in Australia, 001 in Thailand). The
+    // library knows the selected country's own code.
+    const viaExitCode = parsePhoneNumberFromString(`00${cleaned.slice(1)}`, country);
+    if (viaExitCode?.isValid()) parsed = viaExitCode;
+  } else if (!isInternational && cleaned.startsWith(callingCode)) {
+    // Digits copied from a wa.me link ("491701234567") carry the country code without a plus. Prefer that
+    // reading when it is a valid number: otherwise the code is doubled and still called valid.
+    const withCode = parsePhoneNumberFromString(`+${cleaned}`);
+    if (withCode?.isValid() && withCode.countryCallingCode === callingCode) parsed = withCode;
+  }
 
   if (!parsed) {
     const lengthIssue = isInternational

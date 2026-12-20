@@ -77,7 +77,7 @@ export function templateVariables(body: string): string[] {
 /** Replace {vars}; unfilled placeholders are kept so the user can see what's missing. */
 export function fillTemplate(body: string, values: Record<string, string>): string {
   return body.replace(PLACEHOLDER, (whole, key: string) => {
-    const v = values[key]?.trim();
+    const v = Object.hasOwn(values, key) ? values[key].trim() : "";
     return v ? v : whole;
   });
 }

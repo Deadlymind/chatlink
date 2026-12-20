@@ -67,8 +67,13 @@ export function LinksManager() {
   };
 
   const downloadQr = async (l: SavedLink) => {
-    const blob = await toPngBlob(l.url, DEFAULT_QR_OPTIONS, 1024);
-    if (blob) downloadBlob(blob, `${slugify(l.label || l.digits)}-qr.png`);
+    const blob = await toPngBlob(l.url, DEFAULT_QR_OPTIONS, 1024).catch(() => null);
+    if (!blob) {
+      toast.error("This link is too long for a QR code. Shorten the message.");
+      return;
+    }
+    // A label without Latin letters gives an empty slug: then the number names the file.
+    downloadBlob(blob, `${slugify(l.label || "", l.digits || "chatlink")}-qr.png`);
   };
 
   if (!hydrated) {

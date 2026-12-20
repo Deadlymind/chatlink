@@ -94,8 +94,10 @@ export function BulkTool() {
       const rowMessage = mapping.message ? (r[mapping.message] ?? "").trim() : "";
       const template = rowMessage || defaultMessage;
       const message = template.replace(/\{([^{}\n]+)\}/g, (whole, key: string) => {
-        const v = vars[varKey(key)];
-        return v?.trim() ? v.trim() : whole;
+        // Own columns only: {constructor} used to find a built-in function and crash the page.
+        const k = varKey(key);
+        const v: unknown = Object.hasOwn(vars, k) ? vars[k] : undefined;
+        return typeof v === "string" && v.trim() ? v.trim() : whole;
       });
       const ok = isUsablePhone(result);
       return {
@@ -168,8 +170,12 @@ export function BulkTool() {
   };
 
   const downloadQr = async (r: Row) => {
-    const blob = await toPngBlob(r.url, DEFAULT_QR_OPTIONS, 1024);
-    if (blob) downloadBlob(blob, `${slugify(r.label || r.digits)}-qr.png`);
+    const blob = await toPngBlob(r.url, DEFAULT_QR_OPTIONS, 1024).catch(() => null);
+    if (!blob) {
+      toast.error("This link is too long for a QR code. Shorten the message.");
+      return;
+    }
+    downloadBlob(blob, `${slugify(r.label || "", r.digits || "chatlink")}-qr.png`);
   };
 
   const setField = (key: ColumnKey, value: string | null) => {

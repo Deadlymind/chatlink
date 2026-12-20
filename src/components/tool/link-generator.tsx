@@ -106,6 +106,10 @@ function GeneratorForm({
       },
       draft.editingId ?? undefined,
     );
+    if (!saved) {
+      toast.error("My links is full (500 links). Delete some links first.");
+      return;
+    }
     update({ editingId: saved.id });
     setSavedSnapshot(`${url}|${draft.label}`);
     toast.success(draft.editingId ? "Link updated" : "Link saved on this device");

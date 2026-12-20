@@ -51,7 +51,8 @@ export function generateCard(cfg: CardConfig): string {
   const muted = dark ? "#8696a0" : "#54656f";
   const border = dark ? "#26343d" : "#e5e7eb";
   const href = cfg.digits ? buildWaLink(cfg.digits, cfg.message) : "";
-  const website = cfg.website ? safeUrl(cfg.website.includes("://") ? cfg.website : `https://${cfg.website}`) : null;
+  const site = cfg.website.trim();
+  const website = site ? safeUrl(/^[a-z][a-z0-9+.-]*:\/\//i.test(site) ? site : `https://${site}`) : null;
   const email = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(cfg.email.trim()) ? cfg.email.trim() : "";
   const qr = cfg.showQr && href
     ? toSvgString(href, { foreground: "#0b141a", background: "#ffffff", margin: 2, errorCorrection: "M" }, 132)
@@ -62,7 +63,7 @@ export function generateCard(cfg: CardConfig): string {
   const rows: string[] = [];
   if (cfg.displayPhone) rows.push(`<li><span>Phone</span><a href="tel:+${escapeHtml(cfg.digits)}">${escapeHtml(cfg.displayPhone)}</a></li>`);
   if (email) rows.push(`<li><span>Email</span><a href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a></li>`);
-  if (website) rows.push(`<li><span>Web</span><a href="${escapeHtml(website)}" target="_blank" rel="noopener noreferrer">${escapeHtml(website.replace(/^https?:\/\//, "").replace(/\/$/, ""))}</a></li>`);
+  if (website) rows.push(`<li><span>Web</span><a href="${escapeHtml(website)}" target="_blank" rel="noopener noreferrer">${escapeHtml(site.replace(/^https?:\/\//i, "").replace(/\/$/, ""))}</a></li>`);
   if (cfg.address.trim()) rows.push(`<li><span>Address</span><p>${escapeHtml(cfg.address.trim())}</p></li>`);
 
   return `<!doctype html>

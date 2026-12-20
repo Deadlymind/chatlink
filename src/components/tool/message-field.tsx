@@ -69,7 +69,9 @@ export function PlaceholderFiller({ message, onApply }: { message: string; onApp
   const vars = useMemo(() => templateVariables(message), [message]);
   const [values, setValues] = useState<Record<string, string>>({});
   if (vars.length === 0) return null;
-  const filledCount = vars.filter((v) => values[v]?.trim()).length;
+  // Own entries only: a placeholder named {constructor} or {toString} used to find a built-in function and
+  // crash the page on every visit.
+  const filledCount = vars.filter((v) => Object.hasOwn(values, v) && values[v].trim()).length;
   return (
     <div className="rounded-lg border border-dashed bg-muted/40 p-3">
       <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
@@ -81,7 +83,7 @@ export function PlaceholderFiller({ message, onApply }: { message: string; onApp
             key={v}
             aria-label={humanizeVar(v)}
             placeholder={humanizeVar(v)}
-            value={values[v] ?? ""}
+            value={Object.hasOwn(values, v) ? values[v] : ""}
             onChange={(e) => setValues((prev) => ({ ...prev, [v]: e.target.value }))}
             className="h-9 bg-background"
           />

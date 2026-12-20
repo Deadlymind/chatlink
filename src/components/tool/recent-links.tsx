@@ -25,9 +25,14 @@ import {
 import { cn } from "@/lib/utils";
 
 export function removeWithUndo(id: string) {
+  // Undo puts back this one link at its place. Restoring the whole list as it was then deleted again what a
+  // second Undo had brought back, and dropped links saved or edited since.
   const before = linksStore.read();
+  const index = before.findIndex((l) => l.id === id);
+  if (index === -1) return;
+  const removed = before[index];
   deleteLink(id);
-  toast("Link deleted", { action: { label: "Undo", onClick: () => restoreLinks(before) } });
+  toast("Link deleted", { action: { label: "Undo", onClick: () => restoreLinks([removed], index) } });
 }
 
 export function LinkActionsMenu({ link, onEdit }: { link: SavedLink; onEdit: (l: SavedLink) => void }) {
@@ -42,8 +47,8 @@ export function LinkActionsMenu({ link, onEdit }: { link: SavedLink; onEdit: (l:
         </DropdownMenuItem>
         <DropdownMenuItem
           onClick={() => {
-            duplicateLink(link.id);
-            toast.success("Link duplicated");
+            if (duplicateLink(link.id)) toast.success("Link duplicated");
+            else toast.error("My links is full (500 links). Delete some links first.");
           }}
         >
           <CopyIcon /> Duplicate
