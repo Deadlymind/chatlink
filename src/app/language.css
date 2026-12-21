@@ -138,6 +138,7 @@ html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"])
     input,
     textarea,
     label,
+    [data-slot="card-title"],
     a.btn,
     .eyebrow,
     dt,
