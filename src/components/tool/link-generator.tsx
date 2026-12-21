@@ -1,5 +1,8 @@
 "use client";
 
+import { t } from "@/i18n";
+import { useLocale } from "@/use-locale";
+
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import type { CountryCode } from "libphonenumber-js";
@@ -21,10 +24,11 @@ import { buildWaLink } from "@/lib/whatsapp";
 import { saveLink, type SavedLink } from "@/lib/links";
 import { rememberCountry, usePreferredCountry, useQueryParam } from "@/lib/preferences";
 import { getLink } from "@/lib/links";
-import { TEMPLATES } from "@/lib/templates";
+import { draftMessage, TEMPLATES } from "@/lib/templates";
 
 type Draft = {
   editingId: string | null;
+  templateId?: string;
   country: CountryCode | null;
   phone: string;
   message: string;
@@ -57,7 +61,7 @@ export function LinkGenerator() {
     if (link) initial = { key: `edit-${editId}`, draft: draftFromLink(link) };
   } else if (templateId) {
     const tpl = TEMPLATES.find((t) => t.id === templateId);
-    if (tpl) initial = { key: `tpl-${templateId}`, draft: { ...EMPTY_DRAFT, message: tpl.body } };
+    if (tpl) initial = { key: `tpl-${templateId}`, draft: { ...EMPTY_DRAFT, message: tpl.body, templateId: tpl.id } };
   }
 
   return (
@@ -83,7 +87,9 @@ function GeneratorForm({
   onReset: () => void;
 }) {
   const preferred = usePreferredCountry();
-  const [draft, setDraft] = useState<Draft>(initial);
+  useLocale();
+  const [source, setDraft] = useState<Draft>(initial);
+  const draft = { ...source, message: draftMessage(source) };
   const country = draft.country ?? preferred;
   const update = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
 
@@ -107,12 +113,12 @@ function GeneratorForm({
       draft.editingId ?? undefined,
     );
     if (!saved) {
-      toast.error("My links is full (500 links). Delete some links first.");
+      toast.error(t("My links is full (500 links). Delete some links first."));
       return;
     }
     update({ editingId: saved.id });
     setSavedSnapshot(`${url}|${draft.label}`);
-    toast.success(draft.editingId ? "Link updated" : "Link saved on this device");
+    toast.success(t(draft.editingId ? "Link updated" : "Link saved on this device"));
   };
 
   return (
@@ -135,11 +141,12 @@ function GeneratorForm({
             onChange={(v) => update({ phone: v })}
             result={phone}
           />
-          <MessageField value={draft.message} onChange={(v) => update({ message: v })} />
+          <MessageField value={draft.message} onChange={(message, templateId) => update({ message, templateId })} />
           <div className="grid gap-2">
             <Label htmlFor="link-label">Name (for your saved links)</Label>
             <Input
               id="link-label"
+              dir="auto"
               placeholder="e.g. Instagram bio, Store counter, Support"
               value={draft.label}
               onChange={(e) => update({ label: e.target.value })}
@@ -164,7 +171,7 @@ function GeneratorForm({
                   <RotateCcw /> Save as new
                 </Button>
               )}
-              <Button variant="ghost" onClick={onReset} className="ml-auto">
+              <Button variant="ghost" onClick={onReset} className="ms-auto">
                 <Eraser /> Clear
               </Button>
             </div>

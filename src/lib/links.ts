@@ -1,5 +1,8 @@
 "use client";
 
+import { t } from "@/i18n";
+
+
 import type { CountryCode } from "libphonenumber-js";
 import { createLocalStore, newId } from "./storage";
 import { isCountryCode } from "./countries";
@@ -76,7 +79,7 @@ export function duplicateLink(id: string): SavedLink | undefined {
     const idx = prev.findIndex((l) => l.id === id);
     if (idx === -1 || prev.length >= MAX_SAVED_LINKS) return prev;
     const now = Date.now();
-    copy = { ...prev[idx], id: newId(), label: `${prev[idx].label || "Link"} (copy)`, createdAt: now, updatedAt: now };
+    copy = { ...prev[idx], id: newId(), label: t("{label} (copy)", { label: prev[idx].label || t("Link") }), createdAt: now, updatedAt: now };
     const next = [...prev];
     next.splice(idx, 0, copy);
     return next;

@@ -1,5 +1,8 @@
 "use client";
 
+import { t } from "@/i18n";
+import { useLocale } from "@/use-locale";
+
 import { useId, useMemo, useState } from "react";
 import { FileText, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -18,6 +21,7 @@ import {
 import {
   CATEGORY_LABELS,
   TEMPLATES,
+  localizedTemplates,
   fillTemplate,
   humanizeVar,
   templateVariables,
@@ -28,7 +32,17 @@ import { cn } from "@/lib/utils";
 
 const CATEGORIES = Object.keys(CATEGORY_LABELS) as TemplateCategory[];
 
-export function TemplatePicker({ onPick }: { onPick: (body: string) => void }) {
+const builtIns = new Set(TEMPLATES.flatMap((item) => templateVariables(item.body)));
+function placeholderLabel(variable: string) {
+  const label = humanizeVar(variable);
+  return builtIns.has(variable) ? t(label) : label;
+}
+
+export type MessageChange = (message: string, templateId?: string) => void;
+
+export function TemplatePicker({ onPick }: { onPick: MessageChange }) {
+  useLocale();
+  const templates = localizedTemplates();
   const [open, setOpen] = useState(false);
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -41,19 +55,20 @@ export function TemplatePicker({ onPick }: { onPick: (body: string) => void }) {
           <CommandList className="max-h-80">
             <CommandEmpty>No template found.</CommandEmpty>
             {CATEGORIES.map((cat) => (
-              <CommandGroup key={cat} heading={CATEGORY_LABELS[cat]}>
-                {TEMPLATES.filter((t) => t.category === cat).map((t) => (
+              <CommandGroup key={cat} heading={t(CATEGORY_LABELS[cat])}>
+                {templates.filter((item) => item.category === cat).map((item) => (
                   <CommandItem
-                    key={t.id}
-                    value={`${t.title} ${CATEGORY_LABELS[cat]} ${t.id}`}
+                    key={item.id}
+                    value={item.id}
+                    keywords={[item.title, item.body, ...item.keywords]}
                     onSelect={() => {
-                      onPick(t.body);
+                      onPick(item.body, item.id);
                       setOpen(false);
                     }}
                     className="flex-col items-start gap-0.5"
                   >
-                    <span className="font-medium">{t.title}</span>
-                    <span className="line-clamp-2 text-xs text-muted-foreground">{t.body}</span>
+                    <span translate="no" className="font-medium">{item.title}</span>
+                    <span translate="no" className="line-clamp-2 text-xs text-muted-foreground">{item.body}</span>
                   </CommandItem>
                 ))}
               </CommandGroup>
@@ -66,6 +81,7 @@ export function TemplatePicker({ onPick }: { onPick: (body: string) => void }) {
 }
 
 export function PlaceholderFiller({ message, onApply }: { message: string; onApply: (v: string) => void }) {
+  const lang = useLocale();
   const vars = useMemo(() => templateVariables(message), [message]);
   const [values, setValues] = useState<Record<string, string>>({});
   if (vars.length === 0) return null;
@@ -81,8 +97,10 @@ export function PlaceholderFiller({ message, onApply }: { message: string; onApp
         {vars.map((v) => (
           <Input
             key={v}
-            aria-label={humanizeVar(v)}
-            placeholder={humanizeVar(v)}
+            dir="auto"
+            translate="no"
+            aria-label={placeholderLabel(v)}
+            placeholder={placeholderLabel(v)}
             value={Object.hasOwn(values, v) ? values[v] : ""}
             onChange={(e) => setValues((prev) => ({ ...prev, [v]: e.target.value }))}
             className="h-9 bg-background"
@@ -99,7 +117,7 @@ export function PlaceholderFiller({ message, onApply }: { message: string; onApp
           setValues({});
         }}
       >
-        Apply {filledCount > 0 ? `(${filledCount})` : ""}
+        {t("Apply")} {filledCount > 0 ? `(${filledCount.toLocaleString(lang)})` : ""}
       </Button>
     </div>
   );
@@ -112,11 +130,12 @@ export function MessageField({
   hint = "Optional. Your customer can edit it before sending.",
 }: {
   value: string;
-  onChange: (v: string) => void;
+  onChange: MessageChange;
   label?: string;
   hint?: string;
 }) {
   const id = useId();
+  const lang = useLocale();
   const length = [...value].length;
   return (
     <div className="grid gap-2">
@@ -126,21 +145,22 @@ export function MessageField({
       </div>
       <Textarea
         id={id}
+        dir="auto"
         rows={4}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="Hi! I'd like to know more about…"
+        placeholder={t("Hi! I'd like to know more about…")}
         className="min-h-24 resize-y"
         aria-describedby={`${id}-hint`}
       />
       <div id={`${id}-hint`} className="flex justify-between gap-2 text-xs text-muted-foreground">
         <span>{hint}</span>
         <span className={cn("tabular-nums", length > MESSAGE_SOFT_LIMIT && "text-warning")}>
-          {length}
-          {length > MESSAGE_SOFT_LIMIT ? ` · long messages make dense QR codes` : ""}
+          {length.toLocaleString(lang)}
+          {length > MESSAGE_SOFT_LIMIT ? ` ${t("· long messages make dense QR codes")}` : ""}
         </span>
       </div>
-      <PlaceholderFiller key={templateVariables(value).join("|")} message={value} onApply={onChange} />
+      <PlaceholderFiller key={templateVariables(value).sort().join("|")} message={value} onApply={onChange} />
     </div>
   );
 }

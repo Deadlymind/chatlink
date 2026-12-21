@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import Papa from "papaparse";
 
 /**
@@ -27,7 +28,7 @@ export function toCsv(headers: string[], rows: unknown[][]): string {
 export type CsvParseResult = {
   headers: string[];
   rows: Record<string, string>[];
-  errors: string[];
+  errors: Papa.ParseError[];
 };
 
 export function parseCsv(text: string): CsvParseResult {
@@ -42,9 +43,21 @@ export function parseCsv(text: string): CsvParseResult {
     // A one-column file has no delimiter to detect; that is not a problem worth a warning.
     errors: result.errors
       .filter((e) => e.code !== "UndetectableDelimiter")
-      .slice(0, 5)
-      .map((e) => `Row ${(e.row ?? 0) + 2}: ${e.message}`),
+      .slice(0, 5),
   };
+}
+
+export function describeCsvError(error: Papa.ParseError) {
+  const counts = error.message.match(/expected (\d+) fields but parsed (\d+)/);
+  let detail: string;
+  if (counts) {
+    detail = t("Expected {expected} fields but found {actual}.", { expected: counts[1], actual: counts[2] });
+  } else if (error.code === "MissingQuotes") {
+    detail = t("Missing closing quote.");
+  } else {
+    detail = t("Invalid quotation mark.");
+  }
+  return `${t("Row")} ${(error.row ?? 0) + 2}: ${detail}`;
 }
 
 const ALIASES = {
@@ -67,9 +80,12 @@ export function guessColumns(headers: string[]): Partial<Record<ColumnKey, strin
   return map;
 }
 
-export const SAMPLE_CSV = `name,phone,country,message
-Downtown Store,+1 415 555 2671,US,"Hi! I'd like to ask about today's opening hours."
-Order desk,020 7946 0958,GB,"Hello, I have a question about my order"
-Clínica Sol,55 1234 5678,MX,
-Studio Café,+33 1 23 45 67 89,,
-`;
+export function sampleCsv() {
+  return Papa.unparse([
+    ["name", "phone", "country", "message"],
+    [t("Downtown Store"), "+1 415 555 2671", "US", t("Hi! I'd like to ask about today's opening hours.")],
+    [t("Order desk"), "020 7946 0958", "GB", t("Hello, I have a question about my order")],
+    [t("Clínica Sol"), "55 1234 5678", "MX", ""],
+    [t("Studio Café"), "+33 1 23 45 67 89", "", ""],
+  ], { newline: "\n" }) + "\n";
+}

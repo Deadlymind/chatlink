@@ -176,7 +176,7 @@ export default function HomePage() {
         <Accordion className="mt-6">
           {HOME_FAQ.map((f) => (
             <AccordionItem key={f.q} value={f.q}>
-              <AccordionTrigger className="text-left text-base">{f.q}</AccordionTrigger>
+              <AccordionTrigger className="text-start text-base">{f.q}</AccordionTrigger>
               <AccordionContent className="text-muted-foreground">{f.a}</AccordionContent>
             </AccordionItem>
           ))}

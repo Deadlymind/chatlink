@@ -1,5 +1,8 @@
 "use client";
 
+import { t } from "@/i18n";
+
+
 import { toast } from "sonner";
 import { Check, Copy, ExternalLink } from "lucide-react";
 import { useState } from "react";
@@ -39,10 +42,10 @@ export function CopyButton({
       onClick={async () => {
         if (await copyText(text)) {
           setCopied(true);
-          if (toastMessage) toast.success(toastMessage);
+          if (toastMessage) toast.success(t(toastMessage));
           setTimeout(() => setCopied(false), 1600);
         } else {
-          toast.error("Copy failed — select the text and copy it manually.");
+          toast.error(t("Copy failed — select the text and copy it manually."));
         }
       }}
     >
@@ -63,7 +66,7 @@ export function LinkOutput({ url, ready }: { url: string; ready: boolean }) {
         aria-live="polite"
         aria-label="Generated link"
       >
-        {ready ? url : "https://wa.me/…  (enter a valid number)"}
+        {ready ? <bdi dir="ltr" translate="no">{url}</bdi> : "https://wa.me/…  (enter a valid number)"}
       </div>
       <div className="grid grid-cols-2 gap-2">
         <CopyButton text={ready ? url : ""} label="Copy link" variant="default" size="lg" toastMessage="Link copied" />

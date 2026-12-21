@@ -1,5 +1,8 @@
 "use client";
 
+import { plural, t } from "@/i18n";
+import { useLocale } from "@/use-locale";
+
 import { useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -28,9 +31,9 @@ import { getCountry } from "@/lib/countries";
 import { useHydrated } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 
-const dateFmt = new Intl.DateTimeFormat("en", { dateStyle: "medium" });
-
 export function LinksManager() {
+  const lang = useLocale();
+  const dateFmt = new Intl.DateTimeFormat(lang, { dateStyle: "medium" });
   const links = useSavedLinks();
   const hydrated = useHydrated();
   const [query, setQuery] = useState("");
@@ -48,7 +51,7 @@ export function LinksManager() {
 
   // Full navigation so the generator reads ?edit= on load.
   // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-  const edit = (l: SavedLink) => window.location.assign(`/?edit=${encodeURIComponent(l.id)}#generator`);
+  const edit = (l: SavedLink) => window.location.assign(`/?edit=${encodeURIComponent(l.id)}${lang === "en" ? "" : "&lang=" + lang}#generator`);
 
   const exportCsv = () => {
     const csv = toCsv(
@@ -69,7 +72,7 @@ export function LinksManager() {
   const downloadQr = async (l: SavedLink) => {
     const blob = await toPngBlob(l.url, DEFAULT_QR_OPTIONS, 1024).catch(() => null);
     if (!blob) {
-      toast.error("This link is too long for a QR code. Shorten the message.");
+      toast.error(t("This link is too long for a QR code. Shorten the message."));
       return;
     }
     // A label without Latin letters gives an empty slug: then the number names the file.
@@ -108,16 +111,16 @@ export function LinksManager() {
     <div className="grid gap-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="relative sm:w-72">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Search className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             aria-label="Search saved links"
             placeholder="Search name, number or message"
-            className="pl-9"
+            className="ps-9"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
-        <div className="flex flex-wrap gap-2 sm:ml-auto">
+        <div className="flex flex-wrap gap-2 sm:ms-auto">
           <Link href="/#generator" className={buttonVariants({ variant: "outline" })}>
             <Plus /> New link
           </Link>
@@ -130,7 +133,7 @@ export function LinksManager() {
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Delete all {links.length} saved links?</DialogTitle>
+                <DialogTitle>{plural(links.length, "Delete {count} saved link?", "Delete all {count} saved links?")}</DialogTitle>
                 <DialogDescription>
                   They&apos;re only stored in this browser. Export a CSV first if you want a backup.
                 </DialogDescription>
@@ -142,7 +145,7 @@ export function LinksManager() {
                   onClick={() => {
                     const before = linksStore.read();
                     clearLinks();
-                    toast("All links deleted", { action: { label: "Undo", onClick: () => restoreLinks(before) } });
+                    toast(t("All links deleted"), { action: { label: t("Undo"), onClick: () => restoreLinks(before) } });
                   }}
                 >
                   Delete all
@@ -154,7 +157,7 @@ export function LinksManager() {
       </div>
 
       <p className="text-sm text-muted-foreground" aria-live="polite">
-        {filtered.length} of {links.length} link{links.length === 1 ? "" : "s"}
+        {plural(links.length, "{shown} of {count} link", "{shown} of {count} links", { shown: filtered.length })}
       </p>
 
       <ul className="grid gap-3 md:grid-cols-2">
@@ -165,17 +168,17 @@ export function LinksManager() {
                 <div className="flex items-start gap-3">
                   <Flag code={l.country} className="mt-1" />
                   <div className="min-w-0 flex-1">
-                    <p translate="no" className="truncate font-medium">{l.label}</p>
+                    <p translate="no" dir={l.label?.startsWith("+") ? "ltr" : "auto"} className="truncate font-medium">{l.label}</p>
                     <p className="text-xs text-muted-foreground">
-                      {getCountry(l.country)?.name} · +{l.digits} · {dateFmt.format(l.updatedAt)}
+                      <bdi translate="no">{getCountry(l.country, lang)?.name}</bdi> · <bdi dir="ltr">+{l.digits}</bdi> · {dateFmt.format(l.updatedAt)}
                     </p>
                   </div>
                   <LinkActionsMenu link={l} onEdit={edit} />
                 </div>
                 {l.message && (
-                  <p translate="no" className="line-clamp-2 rounded-md bg-chat-out/50 px-2.5 py-1.5 text-sm whitespace-pre-line">{l.message}</p>
+                  <p translate="no" dir="auto" className="line-clamp-2 rounded-md bg-chat-out/50 px-2.5 py-1.5 text-sm whitespace-pre-line">{l.message}</p>
                 )}
-                <code className={cn("block truncate font-mono text-xs text-muted-foreground")} title={l.url}>
+                <code dir="ltr" className={cn("block truncate font-mono text-xs text-muted-foreground")} title={l.url}>
                   {l.url}
                 </code>
                 <div className="flex flex-wrap gap-2">
@@ -183,7 +186,7 @@ export function LinksManager() {
                   <Button size="sm" variant="ghost" onClick={() => downloadQr(l)}>
                     <QrCode /> QR PNG
                   </Button>
-                  <Button size="sm" variant="ghost" onClick={() => edit(l)} className="ml-auto">
+                  <Button size="sm" variant="ghost" onClick={() => edit(l)} className="ms-auto">
                     Edit
                   </Button>
                 </div>

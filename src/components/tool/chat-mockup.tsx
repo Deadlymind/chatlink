@@ -33,13 +33,13 @@ export function ChatMockup({
       aria-label="Preview of the chat your customer will see"
     >
       <div className="flex items-center gap-2 bg-chat-header px-3 py-2.5 text-white">
-        <ArrowLeft className="size-4 opacity-80" aria-hidden="true" />
+        <ArrowLeft className="size-4 opacity-80 rtl:rotate-180" aria-hidden="true" />
         <div className="grid size-8 shrink-0 place-items-center rounded-full bg-white/20 text-xs font-semibold">
-          {avatar || "?"}
+          <bdi translate="no">{avatar || "?"}</bdi>
         </div>
         <div className="min-w-0">
-          <p className="truncate text-sm font-medium leading-tight">{title ? <bdi translate="no">{title}</bdi> : "Your business"}</p>
-          <p className="truncate text-[11px] leading-tight opacity-75">{subtitle || "Chat"}</p>
+          <p className="truncate text-sm font-medium leading-tight">{title ? <bdi translate="no" dir={title.startsWith("+") ? "ltr" : "auto"}>{title}</bdi> : "Your business"}</p>
+          <p className="truncate text-[11px] leading-tight opacity-75">{subtitle?.startsWith("+") ? <bdi dir="ltr">{subtitle}</bdi> : subtitle || "Chat"}</p>
         </div>
       </div>
 
@@ -48,9 +48,9 @@ export function ChatMockup({
           Today
         </span>
         {text ? (
-          <div className="ml-auto max-w-[85%] rounded-lg rounded-tr-none bg-chat-out px-2.5 py-1.5 text-[13px] leading-snug text-foreground shadow-sm opacity-60">
-            <p translate="no" className="max-h-36 overflow-hidden whitespace-pre-wrap break-words">{text}</p>
-            <p className="mt-0.5 text-right text-[10px] text-muted-foreground">after sending</p>
+          <div className="ms-auto max-w-[85%] rounded-lg rounded-se-none bg-chat-out px-2.5 py-1.5 text-[13px] leading-snug text-foreground shadow-sm opacity-60">
+            <p translate="no" dir="auto" className="max-h-36 overflow-hidden whitespace-pre-wrap break-words">{text}</p>
+            <p className="mt-0.5 text-end text-[10px] text-muted-foreground">after sending</p>
           </div>
         ) : (
           <p className="mx-auto max-w-[85%] rounded-md bg-chat-in/90 px-2.5 py-1.5 text-center text-[11px] text-muted-foreground shadow-sm">
@@ -73,7 +73,7 @@ export function ChatMockup({
           <Paperclip className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         </div>
         <div className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground shadow-sm">
-          {text ? <SendHorizontal className="size-4" aria-hidden="true" /> : <Mic className="size-4" aria-hidden="true" />}
+          {text ? <SendHorizontal className="size-4 rtl:rotate-180" aria-hidden="true" /> : <Mic className="size-4" aria-hidden="true" />}
         </div>
       </figcaption>
     </figure>

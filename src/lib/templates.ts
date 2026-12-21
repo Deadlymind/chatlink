@@ -1,3 +1,5 @@
+import { t } from "@/i18n";
+
 export type TemplateCategory =
   | "customer-service"
   | "ecommerce"
@@ -65,6 +67,45 @@ export const TEMPLATES: MessageTemplate[] = [
   { id: "ge-website", category: "general", title: "From your website", body: "Hello! I found you on your website and I have a question." },
   { id: "ge-qr", category: "general", title: "From a QR code", body: "Hi! I scanned your QR code at {location}." },
 ];
+
+// Only a known template ID opts an untouched draft into live translation.
+// An edit clears the ID, even if the user happens to enter the original text.
+export type MessageDraft = { message: string; templateId?: string };
+
+export function templateBody(template: MessageTemplate): string {
+  // Translate by line so that blank lines and the order form layout survive.
+  return template.body.split("\n").map((line) => line ? t(line) : "").join("\n");
+}
+
+export function draftMessage(draft: MessageDraft): string {
+  const template = draft.templateId && TEMPLATES.find((entry) => entry.id === draft.templateId);
+  return template ? templateBody(template) : draft.message;
+}
+
+export type DemoDraft = MessageDraft & { edited?: Record<string, boolean> };
+
+// Leave the seed values in storage so locale changes don't rewrite the form.
+// Older saved drafts have no edit flags, so also compare against the seed.
+export function demoField<T extends DemoDraft, K extends keyof T & string>(draft: T, seed: T, key: K) {
+  const value = draft[key];
+  if (draft.edited?.[key] || value !== seed[key] || typeof value !== "string") return value;
+  return value.split("\n").map((line) => line ? t(line) : "").join("\n");
+}
+
+export function editDemo<T extends DemoDraft>(draft: T, patch: Partial<T>): T {
+  const edited = { ...draft.edited };
+  for (const key of Object.keys(patch)) edited[key] = true;
+  return { ...draft, ...patch, edited };
+}
+
+export function localizedTemplates() {
+  return TEMPLATES.map((template) => ({
+    ...template,
+    title: t(template.title),
+    body: templateBody(template),
+    keywords: [template.title, template.body, CATEGORY_LABELS[template.category], t(CATEGORY_LABELS[template.category])],
+  }));
+}
 
 const PLACEHOLDER = /\{([a-z0-9_]+)\}/gi;
 

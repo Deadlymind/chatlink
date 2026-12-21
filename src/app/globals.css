@@ -135,3 +135,43 @@
     background-size: 16px 16px;
   }
 }
+
+/* Let long labels grow vertically without resizing icon-only controls. */
+html:not([lang="en"]) [data-slot="tabs-list"] {
+  min-height: 2rem;
+  height: auto;
+  max-width: 100%;
+  align-items: stretch;
+}
+
+html:not([lang="en"]) :is([data-slot="tabs-trigger"], .group\/button:not([aria-label])) {
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  white-space: normal;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+html:not([lang="en"]) .group\/button:not([aria-label]) {
+  min-height: 2rem;
+  padding-block: 0.3rem;
+  flex-shrink: 1;
+}
+
+html:not([lang="en"]) .group\/button.h-11 {
+  min-height: 2.75rem;
+}
+
+html[dir="rtl"] [data-slot="table-head"]:not(.text-end) {
+  text-align: start;
+}
+
+/* The thumb starts at inline-start and must move toward inline-end. */
+html[dir="rtl"] [data-slot="switch"][data-checked] [data-slot="switch-thumb"] {
+  translate: calc(2px - 100%) 0;
+}
+
+html[dir="rtl"] [data-slot="slider"] {
+  direction: ltr;
+}

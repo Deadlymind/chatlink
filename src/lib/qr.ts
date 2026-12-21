@@ -1,3 +1,4 @@
+import { locale, t } from "@/i18n";
 import QRCode from "qrcode";
 
 export type ErrorLevel = "L" | "M" | "Q" | "H";
@@ -64,7 +65,8 @@ export function toSvgString(text: string, opts: QrOptions, pixelSize = 512): str
   const total = matrix.size + opts.margin * 2;
   const path = modulesPath(matrix, opts.margin, opts.rounded);
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" width="${pixelSize}" height="${pixelSize}" shape-rendering="${opts.rounded ? "geometricPrecision" : "crispEdges"}">` +
+    `<svg xmlns="http://www.w3.org/2000/svg" lang="${escapeAttr(locale())}" viewBox="0 0 ${total} ${total}" width="${pixelSize}" height="${pixelSize}" shape-rendering="${opts.rounded ? "geometricPrecision" : "crispEdges"}">` +
+    `<title>${escapeAttr(t("QR code for the WhatsApp link"))}</title>` +
     `<rect width="${total}" height="${total}" fill="${escapeAttr(opts.background)}"/>` +
     `<path d="${path}" fill="${escapeAttr(opts.foreground)}"/>` +
     `</svg>`
@@ -80,7 +82,7 @@ export async function toPngBlob(text: string, opts: QrOptions, pixelSize: number
   try {
     await new Promise<void>((resolve, reject) => {
       img.onload = () => resolve();
-      img.onerror = () => reject(new Error("Could not render QR code"));
+      img.onerror = () => reject(new Error(t("Could not render QR code")));
       img.src = url;
     });
     const canvas = document.createElement("canvas");

@@ -1,5 +1,8 @@
 "use client";
 
+import { t } from "@/i18n";
+import { useLocale } from "@/use-locale";
+
 import { useMemo } from "react";
 import type { CountryCode } from "libphonenumber-js";
 import { Download, RotateCcw } from "lucide-react";
@@ -14,13 +17,14 @@ import { MessageField } from "@/components/tool/message-field";
 import { CopyButton } from "@/components/tool/link-output";
 import { analyzePhone, isUsablePhone } from "@/lib/phone";
 import { DEFAULT_CARD, generateCard, type CardConfig } from "@/lib/card";
+import { demoField, draftMessage, editDemo, type DemoDraft } from "@/lib/templates";
 import { createLocalStore } from "@/lib/storage";
 import { downloadText, slugify } from "@/lib/download";
 import { rememberCountry, usePreferredCountry } from "@/lib/preferences";
 import { isCountryCode } from "@/lib/countries";
 import { cn } from "@/lib/utils";
 
-type ToolState = Omit<CardConfig, "digits" | "displayPhone"> & { phoneInput: string; country: CountryCode | null };
+type ToolState = Omit<CardConfig, "digits" | "displayPhone"> & DemoDraft & { phoneInput: string; country: CountryCode | null };
 const DEFAULT_STATE: ToolState = { ...DEFAULT_CARD, phoneInput: "", country: null };
 
 const store = createLocalStore<ToolState>("chatlink:card:v1", DEFAULT_STATE, (v) => {
@@ -50,16 +54,25 @@ function Field({
   return (
     <div className="grid gap-2">
       <Label htmlFor={id}>{label}</Label>
-      <Input id={id} type={type} value={value} placeholder={placeholder} maxLength={120} onChange={(e) => onChange(e.target.value)} />
+      <Input dir="auto" id={id} type={type} value={value} placeholder={placeholder} maxLength={120} onChange={(e) => onChange(e.target.value)} />
     </div>
   );
 }
 
 export function CardTool() {
-  const state = store.useValue();
+  useLocale();
+  const raw = store.useValue();
+  const state = {
+    ...raw,
+    name: demoField(raw, DEFAULT_STATE, "name"),
+    title: demoField(raw, DEFAULT_STATE, "title"),
+    company: demoField(raw, DEFAULT_STATE, "company"),
+    buttonText: demoField(raw, DEFAULT_STATE, "buttonText"),
+    message: raw.templateId ? draftMessage(raw) : demoField(raw, DEFAULT_STATE, "message"),
+  };
   const preferred = usePreferredCountry();
   const country = state.country ?? preferred;
-  const set = (patch: Partial<ToolState>) => store.write((prev) => ({ ...prev, ...patch }));
+  const set = (patch: Partial<ToolState>) => store.write((prev) => editDemo(prev, patch));
   const phone = useMemo(() => analyzePhone(state.phoneInput, country), [state.phoneInput, country]);
   const ready = isUsablePhone(phone);
 
@@ -98,7 +111,7 @@ export function CardTool() {
               onChange={(phoneInput) => set({ phoneInput })}
               result={phone}
             />
-            <MessageField value={state.message} onChange={(message) => set({ message })} />
+            <MessageField value={state.message} onChange={(message, templateId) => set({ message, templateId })} />
             <Field id="card-cta" label="Button text" value={state.buttonText} onChange={(buttonText) => set({ buttonText })} />
           </CardContent>
         </Card>
@@ -110,12 +123,12 @@ export function CardTool() {
           </CardHeader>
           <CardContent className="grid gap-4">
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field id="card-email" type="email" label="Email" value={state.email} onChange={(email) => set({ email })} placeholder="hello@example.com" />
+              <Field id="card-email" type="email" label="Email" value={state.email} onChange={(email) => set({ email })} placeholder={t("hello@example.com")} />
               <Field id="card-web" label="Website" value={state.website} onChange={(website) => set({ website })} placeholder="example.com" />
             </div>
             <div className="grid gap-2">
               <Label htmlFor="card-address">Address</Label>
-              <Textarea id="card-address" rows={2} maxLength={200} value={state.address} onChange={(e) => set({ address: e.target.value })} />
+              <Textarea dir="auto" id="card-address" rows={2} maxLength={200} value={state.address} onChange={(e) => set({ address: e.target.value })} />
             </div>
             <div className="grid gap-2">
               <Label>Accent color</Label>
@@ -130,11 +143,11 @@ export function CardTool() {
                       state.accent.toLowerCase() === c ? "ring-ring" : "ring-transparent hover:ring-border",
                     )}
                     style={{ background: c }}
-                    aria-label={`Accent ${c}`}
+                    aria-label={t(`Accent ${c}`)}
                     aria-pressed={state.accent.toLowerCase() === c}
                   />
                 ))}
-                <label className="relative ml-1 size-7 overflow-hidden rounded-full ring-1 ring-border" title="Custom color">
+                <label className="relative ms-1 size-7 overflow-hidden rounded-full ring-1 ring-border" title="Custom color">
                   <input
                     type="color"
                     value={state.accent}

@@ -1,5 +1,8 @@
 "use client";
 
+import { t } from "@/i18n";
+import { useLocale } from "@/use-locale";
+
 import { useMemo, useState } from "react";
 import type { CountryCode } from "libphonenumber-js";
 import { Download, Monitor, Moon, RefreshCw, RotateCcw, Smartphone, Sun } from "lucide-react";
@@ -16,13 +19,14 @@ import { MessageField } from "@/components/tool/message-field";
 import { CopyButton } from "@/components/tool/link-output";
 import { analyzePhone, isUsablePhone } from "@/lib/phone";
 import { DEFAULT_BUTTON, generateEmbed, previewDocument, type ButtonConfig, type ButtonSize } from "@/lib/embed";
+import { demoField, draftMessage, editDemo, type DemoDraft } from "@/lib/templates";
 import { createLocalStore } from "@/lib/storage";
 import { downloadText } from "@/lib/download";
 import { usePreferredCountry, rememberCountry } from "@/lib/preferences";
 import { isCountryCode } from "@/lib/countries";
 import { cn } from "@/lib/utils";
 
-type ToolState = Omit<ButtonConfig, "digits"> & { phoneInput: string; country: CountryCode | null };
+type ToolState = Omit<ButtonConfig, "digits"> & DemoDraft & { phoneInput: string; country: CountryCode | null };
 
 const DEFAULT_STATE: ToolState = { ...DEFAULT_BUTTON, phoneInput: "", country: null };
 
@@ -52,7 +56,7 @@ function Segmented<T extends string>({
   label: string;
 }) {
   return (
-    <div className="grid auto-cols-fr grid-flow-col gap-1 rounded-lg bg-muted p-1" role="radiogroup" aria-label={label}>
+    <div className="grid auto-cols-fr grid-flow-col gap-1 rounded-lg bg-muted p-1" role="radiogroup" aria-label={t(label)}>
       {options.map((o) => (
         <button
           key={o.value}
@@ -73,10 +77,18 @@ function Segmented<T extends string>({
 }
 
 export function ButtonTool() {
-  const state = store.useValue();
+  const lang = useLocale();
+  const raw = store.useValue();
+  const state = {
+    ...raw,
+    label: demoField(raw, DEFAULT_STATE, "label"),
+    agentName: demoField(raw, DEFAULT_STATE, "agentName"),
+    welcomeText: demoField(raw, DEFAULT_STATE, "welcomeText"),
+    message: raw.templateId ? draftMessage(raw) : demoField(raw, DEFAULT_STATE, "message"),
+  };
   const preferred = usePreferredCountry();
   const country = state.country ?? preferred;
-  const set = (patch: Partial<ToolState>) => store.write((prev) => ({ ...prev, ...patch }));
+  const set = (patch: Partial<ToolState>) => store.write((prev) => editDemo(prev, patch));
 
   const phone = useMemo(() => analyzePhone(state.phoneInput, country), [state.phoneInput, country]);
   const ready = isUsablePhone(phone);
@@ -110,7 +122,7 @@ export function ButtonTool() {
               onChange={(phoneInput) => set({ phoneInput })}
               result={phone}
             />
-            <MessageField value={state.message} onChange={(message) => set({ message })} />
+            <MessageField value={state.message} onChange={(message, templateId) => set({ message, templateId })} />
           </CardContent>
         </Card>
 
@@ -137,11 +149,11 @@ export function ButtonTool() {
                       state.color.toLowerCase() === c ? "ring-ring" : "ring-transparent hover:ring-border",
                     )}
                     style={{ background: c }}
-                    aria-label={`Color ${c}`}
+                    aria-label={t(`Color ${c}`)}
                     aria-pressed={state.color.toLowerCase() === c}
                   />
                 ))}
-                <label className="relative ml-1 size-8 overflow-hidden rounded-full ring-1 ring-border" title="Custom color">
+                <label className="relative ms-1 size-8 overflow-hidden rounded-full ring-1 ring-border" title="Custom color">
                   <input
                     type="color"
                     value={state.color}
@@ -150,7 +162,7 @@ export function ButtonTool() {
                     aria-label="Custom color"
                   />
                 </label>
-                <span className="font-mono text-xs uppercase text-muted-foreground">{state.color}</span>
+                <span dir="ltr" className="font-mono text-xs uppercase text-muted-foreground">{state.color}</span>
               </div>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -174,7 +186,7 @@ export function ButtonTool() {
             <div className="grid gap-3">
               <div className="flex justify-between">
                 <Label>Distance from edge</Label>
-                <span className="text-xs tabular-nums text-muted-foreground">{state.offset}px</span>
+                <span dir="ltr" className="text-xs tabular-nums text-muted-foreground">{state.offset.toLocaleString(lang)}px</span>
               </div>
               <Slider
                 min={8}
@@ -192,6 +204,7 @@ export function ButtonTool() {
               </div>
               <Input
                 aria-label="Button label (also used as accessible name)"
+                dir="auto"
                 value={state.label}
                 maxLength={40}
                 onChange={(e) => set({ label: e.target.value })}
@@ -217,7 +230,7 @@ export function ButtonTool() {
             <CardContent className="grid gap-4">
               <div className="grid gap-2">
                 <Label htmlFor="agent-name">Title</Label>
-                <Input id="agent-name" value={state.agentName} maxLength={40} onChange={(e) => set({ agentName: e.target.value })} />
+                <Input dir="auto" id="agent-name" value={state.agentName} maxLength={40} onChange={(e) => set({ agentName: e.target.value })} />
               </div>
               <div className="grid gap-2">
                 <Label htmlFor="welcome-text">Welcome text</Label>
@@ -225,6 +238,7 @@ export function ButtonTool() {
                   id="welcome-text"
                   rows={3}
                   maxLength={240}
+                  dir="auto"
                   value={state.welcomeText}
                   onChange={(e) => set({ welcomeText: e.target.value })}
                 />
@@ -232,7 +246,7 @@ export function ButtonTool() {
               <div className="grid gap-3">
                 <div className="flex justify-between">
                   <Label>Show after</Label>
-                  <span className="text-xs tabular-nums text-muted-foreground">{state.welcomeDelay}s</span>
+                  <span className="text-xs tabular-nums text-muted-foreground">{new Intl.NumberFormat(lang, { style: "unit", unit: "second", unitDisplay: "narrow" }).format(state.welcomeDelay)}</span>
                 </div>
                 <Slider
                   min={0}
@@ -329,8 +343,8 @@ export function ButtonTool() {
                 ] as const
               ).map(([key, code]) => (
                 <TabsContent key={key} value={key} className="pt-3">
-                  <pre className="max-h-72 overflow-auto rounded-lg bg-zinc-950 p-3 font-mono text-xs leading-relaxed text-zinc-100">
-                    <code>{code || "// Not needed — no welcome bubble"}</code>
+                  <pre dir="ltr" className="max-h-72 overflow-auto rounded-lg bg-zinc-950 p-3 font-mono text-xs leading-relaxed text-zinc-100">
+                    <code>{code || `// ${t("Not needed — no welcome bubble")}`}</code>
                   </pre>
                   <div className="mt-3 flex flex-wrap gap-2">
                     <CopyButton text={code} label="Copy code" variant="default" toastMessage="Code copied" disabled={!ready} />

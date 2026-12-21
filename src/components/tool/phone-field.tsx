@@ -1,5 +1,8 @@
 "use client";
 
+import { t } from "@/i18n";
+import { useLocale } from "@/use-locale";
+
 import { useId } from "react";
 import type { CountryCode } from "libphonenumber-js";
 import { AlertTriangle, CheckCircle2, Info } from "lucide-react";
@@ -26,8 +29,9 @@ export function PhoneField({
   label?: string;
 }) {
   const id = useId();
+  const lang = useLocale();
   const statusId = `${id}-status`;
-  const detected = result.country && result.country !== country ? getCountry(result.country) : undefined;
+  const detected = result.country && result.country !== country ? getCountry(result.country, lang) : undefined;
 
   /** If the user typed a full international number, switch the picker to match. */
   const handleBlur = () => {
@@ -45,6 +49,7 @@ export function PhoneField({
         <Input
           id={id}
           type="tel"
+          dir="ltr"
           inputMode="tel"
           autoComplete="tel"
           placeholder="Phone number"
@@ -75,13 +80,13 @@ export function PhoneField({
           {result.status === "empty"
             ? "Pick the country, then type the number. You can also paste a full +international number."
             : result.status === "invalid"
-              ? result.message
+              ? t(result.message)
               : (
                   <>
-                    <span className="font-medium tabular-nums">{result.international}</span>
+                    <span dir="ltr" className="font-medium tabular-nums">{result.international}</span>
                     {" · "}
-                    {result.message}
-                    {detected ? ` · Detected ${detected.name}` : ""}
+                    {t(result.message)}
+                    {detected ? ` ${t("· Detected")} ${detected.name}` : ""}
                   </>
                 )}
         </span>

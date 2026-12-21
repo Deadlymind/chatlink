@@ -1,5 +1,8 @@
 "use client";
 
+import { plural, t } from "@/i18n";
+import { useLocale } from "@/use-locale";
+
 import { useMemo, useRef, useState } from "react";
 import type { CountryCode } from "libphonenumber-js";
 import { toast } from "sonner";
@@ -29,7 +32,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { CountryPicker, Flag } from "@/components/tool/country-picker";
 import { CopyButton } from "@/components/tool/link-output";
 import { TemplatePicker } from "@/components/tool/message-field";
-import { SAMPLE_CSV, guessColumns, parseCsv, toCsv, type ColumnKey } from "@/lib/csv";
+import { draftMessage, type MessageDraft } from "@/lib/templates";
+import { sampleCsv, describeCsvError, guessColumns, parseCsv, toCsv, type ColumnKey } from "@/lib/csv";
 import { analyzePhone, isUsablePhone, type PhoneStatus } from "@/lib/phone";
 import { buildWaLink } from "@/lib/whatsapp";
 import { isCountryCode } from "@/lib/countries";
@@ -68,13 +72,17 @@ function varKey(header: string) {
 }
 
 export function BulkTool() {
+  const lang = useLocale();
   const preferred = usePreferredCountry();
   const [countryChoice, setCountry] = useState<CountryCode | null>(null);
   const defaultCountry = countryChoice ?? preferred;
-  const [csvText, setCsvText] = useState("");
+  // null represents a live sample. Editing even one character turns it into user data.
+  const [rawCsv, setCsvText] = useState<string | null>("");
+  const csvText = rawCsv ?? sampleCsv();
   const [fileName, setFileName] = useState<string | null>(null);
   const [mappingOverride, setMapping] = useState<Partial<Record<ColumnKey, string>> | null>(null);
-  const [defaultMessage, setDefaultMessage] = useState("");
+  const [draft, setDraft] = useState<MessageDraft>({ message: "" });
+  const defaultMessage = draftMessage(draft);
   const [visible, setVisible] = useState(PAGE);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -127,11 +135,11 @@ export function BulkTool() {
   );
   const usable = rows.filter((r) => r.url);
 
-  const loadText = (text: string, name: string | null) => {
+  const loadText = (text: string, name: string | null, sample = false) => {
     // Keep a manual column choice while the header row stays the same (fixing a typo in a row must not reset it).
     const header = (t: string) => t.split(/\r?\n/, 1)[0];
     if (header(text) !== header(csvText)) setMapping(null);
-    setCsvText(text);
+    setCsvText(sample ? null : text);
     setFileName(name);
     setVisible(PAGE);
   };
@@ -139,10 +147,14 @@ export function BulkTool() {
   const onFile = async (file: File | undefined) => {
     if (!file) return;
     if (file.size > 5 * 1024 * 1024) {
-      toast.error("That file is over 5 MB. Split it into smaller files.");
+      toast.error(t("That file is over 5 MB. Split it into smaller files."));
       return;
     }
-    loadText(await file.text(), file.name);
+    try {
+      loadText(await file.text(), file.name);
+    } catch {
+      toast.error(t("Could not read this file."));
+    }
   };
 
   const exportCsv = () => {
@@ -164,15 +176,15 @@ export function BulkTool() {
         url: r.url,
       })),
     );
-    if (added === 0) toast.error("My links is full (500 links). Delete some links first.");
-    else if (added < usable.length) toast.warning(`Saved ${added} of ${usable.length} links. My links holds 500 links at most.`);
-    else toast.success(`${added} link${added === 1 ? "" : "s"} saved to My links`);
+    if (added === 0) toast.error(t("My links is full (500 links). Delete some links first."));
+    else if (added < usable.length) toast.warning(t("Saved {added} of {total} links. My links holds 500 links at most.", { added, total: usable.length }));
+    else toast.success(plural(added, "{count} link saved to My links", "{count} links saved to My links"));
   };
 
   const downloadQr = async (r: Row) => {
     const blob = await toPngBlob(r.url, DEFAULT_QR_OPTIONS, 1024).catch(() => null);
     if (!blob) {
-      toast.error("This link is too long for a QR code. Shorten the message.");
+      toast.error(t("This link is too long for a QR code. Shorten the message."));
       return;
     }
     downloadBlob(blob, `${slugify(r.label || "", r.digits || "chatlink")}-qr.png`);
@@ -227,21 +239,23 @@ export function BulkTool() {
                 id="csv-paste"
                 rows={5}
                 className="max-h-48 font-mono text-xs"
-                placeholder={"name,phone,country,message\nStore,+1 415 555 2671,US,Hello!"}
+                dir="ltr"
+                translate="no"
+                placeholder={`name,phone,country,message\n${t("Store")},+1 415 555 2671,US,${t("Hello!")}`}
                 value={csvText}
                 onChange={(e) => loadText(e.target.value, null)}
               />
             </div>
             <div className="flex flex-wrap gap-2">
-              <Button variant="secondary" size="sm" onClick={() => loadText(SAMPLE_CSV, "sample.csv")}>
+              <Button variant="secondary" size="sm" onClick={() => loadText(sampleCsv(), "sample.csv", true)}>
                 <Sparkles /> Try sample data
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => downloadText("﻿" + SAMPLE_CSV, "chatlink-sample.csv", "text/csv")}>
+              <Button variant="ghost" size="sm" onClick={() => downloadText("﻿" + sampleCsv(), "chatlink-sample.csv", "text/csv")}>
                 <Download /> Download template
               </Button>
             </div>
             {parsed?.errors.length ? (
-              <p className="text-xs text-warning">{parsed.errors.join(" · ")}</p>
+              <p className="text-xs text-warning">{parsed.errors.map(describeCsvError).join(" · ")}</p>
             ) : null}
           </CardContent>
         </Card>
@@ -276,7 +290,7 @@ export function BulkTool() {
                     disabled={!parsed}
                   >
                     <SelectTrigger className="h-9 w-full">
-                      <SelectValue>{(v: string) => (v === NONE ? "— None —" : v)}</SelectValue>
+                      <SelectValue>{(v: string) => (v === NONE ? "— None —" : <bdi translate="no">{v}</bdi>)}</SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                       {key !== "phone" && <SelectItem value={NONE}>— None —</SelectItem>}
@@ -293,14 +307,15 @@ export function BulkTool() {
             <div className="grid gap-2">
               <div className="flex items-end justify-between gap-2">
                 <Label htmlFor="bulk-message">Default message</Label>
-                <TemplatePicker onPick={setDefaultMessage} />
+                <TemplatePicker onPick={(message, templateId) => setDraft({ message, templateId })} />
               </div>
               <Textarea
                 id="bulk-message"
                 rows={3}
                 value={defaultMessage}
-                onChange={(e) => setDefaultMessage(e.target.value)}
-                placeholder="Hi {name}! Thanks for visiting."
+                dir="auto"
+                onChange={(e) => setDraft({ message: e.target.value })}
+                placeholder={t("Hi {name}! Thanks for visiting.")}
               />
               <p className="text-xs text-muted-foreground">
                 Used when a row has no message. Insert any column with {"{column_name}"}
@@ -308,7 +323,7 @@ export function BulkTool() {
                   <>
                     {" "}— available:{" "}
                     {parsed.headers.filter(Boolean).map((h) => (
-                      <code key={h} className="mx-0.5 rounded bg-muted px-1">{`{${varKey(h)}}`}</code>
+                      <code dir="ltr" key={h} className="mx-0.5 rounded bg-muted px-1">{`{${varKey(h)}}`}</code>
                     ))}
                   </>
                 ) : null}
@@ -334,23 +349,23 @@ export function BulkTool() {
             <>
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="secondary" className="gap-1">
-                  <CheckCircle2 className="text-primary" /> {counts.valid} valid
+                  <CheckCircle2 className="text-primary" /> {t("{count} valid", { count: counts.valid.toLocaleString(lang) })}
                 </Badge>
                 <Badge variant="secondary" className="gap-1">
-                  <AlertTriangle className="text-warning" /> {counts.possible} to check
+                  <AlertTriangle className="text-warning" /> {t("{count} to check", { count: counts.possible.toLocaleString(lang) })}
                 </Badge>
                 <Badge variant="secondary" className="gap-1">
-                  <XCircle className="text-destructive" /> {counts.invalid} invalid
+                  <XCircle className="text-destructive" /> {t("{count} invalid", { count: counts.invalid.toLocaleString(lang) })}
                 </Badge>
                 {tooMany && (
-                  <span className="text-xs text-warning">Only the first {MAX_ROWS.toLocaleString()} rows are processed.</span>
+                  <span className="text-xs text-warning">{t("Only the first {count} rows are processed.", { count: MAX_ROWS.toLocaleString(lang) })}</span>
                 )}
-                <div className="ml-auto flex flex-wrap gap-2">
+                <div className="ms-auto flex flex-wrap gap-2">
                   <CopyButton
                     text={usable.map((r) => r.url).join("\n")}
                     label="Copy all links"
                     size="sm"
-                    toastMessage={`${usable.length} links copied`}
+                    toastMessage={plural(usable.length, "{count} link copied", "{count} links copied")}
                   />
                   <Button size="sm" variant="outline" onClick={saveAll} disabled={usable.length === 0}>
                     <BookmarkPlus /> Save to My links
@@ -370,45 +385,45 @@ export function BulkTool() {
                       <TableHead>Number</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead className="min-w-64">Link</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
+                      <TableHead className="text-end">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {rows.slice(0, visible).map((r) => (
                       <TableRow key={r.index}>
                         <TableCell className="text-muted-foreground tabular-nums">{r.index}</TableCell>
-                        <TableCell className="max-w-40 truncate">{r.label || "—"}</TableCell>
+                        <TableCell translate="no" dir="auto" className="max-w-40 truncate">{r.label || "—"}</TableCell>
                         <TableCell>
                           <span className="flex items-center gap-2 tabular-nums">
                             <Flag code={r.country} />
-                            {r.international || r.input || "—"}
+                            <bdi translate="no" dir="ltr">{r.international || r.input || "—"}</bdi>
                           </span>
                         </TableCell>
                         <TableCell>
                           {r.status === "valid" ? (
                             <Badge className="bg-primary/15 text-primary">Valid</Badge>
                           ) : r.status === "possible" ? (
-                            <Badge className="bg-warning/15 text-warning" title={r.note}>Check</Badge>
+                            <Badge className="bg-warning/15 text-warning" title={t(r.note)}>Check</Badge>
                           ) : (
-                            <Badge variant="destructive" title={r.note}>Invalid</Badge>
+                            <Badge variant="destructive" title={t(r.note)}>Invalid</Badge>
                           )}
                         </TableCell>
                         <TableCell className="max-w-80">
                           {r.url ? (
-                            <span className="block truncate font-mono text-xs" title={r.url}>{r.url}</span>
+                            <span translate="no" dir="ltr" className="block truncate font-mono text-xs" title={r.url}>{r.url}</span>
                           ) : (
-                            <span className="text-xs text-muted-foreground">{r.note}</span>
+                            <span className="text-xs text-muted-foreground">{t(r.note)}</span>
                           )}
                         </TableCell>
                         <TableCell>
                           <div className="flex justify-end gap-1">
-                            <CopyButton text={r.url} size="icon-sm" variant="ghost" label={`Copy link for row ${r.index}`} />
+                            <CopyButton text={r.url} size="icon-sm" variant="ghost" label={t("Copy link for row {row}", { row: r.index })} />
                             <Button
                               size="icon-sm"
                               variant="ghost"
                               disabled={!r.url}
                               onClick={() => downloadQr(r)}
-                              aria-label={`Download QR code for row ${r.index}`}
+                              aria-label={t("Download QR code for row {row}", { row: r.index })}
                             >
                               <QrCode />
                             </Button>
@@ -421,7 +436,7 @@ export function BulkTool() {
               </div>
               {rows.length > visible && (
                 <Button variant="outline" className="mx-auto" onClick={() => setVisible((v) => v + PAGE * 5)}>
-                  Show more ({rows.length - visible} remaining)
+                  {t("Show more ({count} remaining)", { count: rows.length - visible })}
                 </Button>
               )}
             </>

@@ -26,10 +26,10 @@ function regionName(code: CountryCode, names: Intl.DisplayNames | null) {
   return FALLBACK_NAMES[code] ?? code;
 }
 
-function buildCountries(): Country[] {
+function buildCountries(lang: string): Country[] {
   let names: Intl.DisplayNames | null = null;
   try {
-    names = new Intl.DisplayNames(["en"], { type: "region" });
+    names = new Intl.DisplayNames([lang], { type: "region" });
   } catch {
     names = null;
   }
@@ -39,16 +39,26 @@ function buildCountries(): Country[] {
       name: regionName(code, names),
       dialCode: getCountryCallingCode(code),
     }))
-    .sort((a, b) => a.name.localeCompare(b.name, "en"));
+    .sort((a, b) => a.name.localeCompare(b.name, lang));
 }
 
-export const COUNTRIES: Country[] = buildCountries();
+const regions = new Map<string, { all: Country[]; byCode: Map<string, Country> }>();
 
-const BY_CODE = new Map(COUNTRIES.map((c) => [c.code, c]));
+export function countriesFor(lang: string) {
+  let result = regions.get(lang);
+  if (!result) {
+    const all = buildCountries(lang);
+    result = { all, byCode: new Map(all.map((c) => [c.code, c])) };
+    regions.set(lang, result);
+  }
+  return result;
+}
 
-export function getCountry(code: string | undefined | null): Country | undefined {
+export const COUNTRIES = countriesFor("en").all;
+
+export function getCountry(code: string | undefined | null, lang = "en"): Country | undefined {
   if (!code) return undefined;
-  return BY_CODE.get(code.toUpperCase() as CountryCode);
+  return countriesFor(lang).byCode.get(code.toUpperCase() as CountryCode);
 }
 
 export function isCountryCode(code: string | undefined | null): code is CountryCode {

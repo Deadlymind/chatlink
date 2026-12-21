@@ -1,5 +1,8 @@
 "use client";
 
+import { plural, t } from "@/i18n";
+import { useLocale } from "@/use-locale";
+
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { AlertTriangle, Copy, Download, QrCode } from "lucide-react";
@@ -37,6 +40,7 @@ const LEVELS: { value: ErrorLevel; label: string }[] = [
 const SWATCHES = ["#0b141a", "#1fa855", "#075e54", "#1d4ed8", "#7c3aed", "#b91c1c"];
 
 export function QrPreview({ value, options, className }: { value: string; options: QrOptions; className?: string }) {
+  useLocale();
   const matrix = useMemo(() => createMatrix(value, options.errorCorrection), [value, options.errorCorrection]);
   if (!matrix) {
     return (
@@ -58,7 +62,7 @@ export function QrPreview({ value, options, className }: { value: string; option
     <svg
       viewBox={`0 0 ${total} ${total}`}
       role="img"
-      aria-label="QR code for the WhatsApp link"
+      aria-label={t("QR code for the WhatsApp link")}
       shapeRendering={options.rounded ? "geometricPrecision" : "crispEdges"}
       className={cn("aspect-square w-full rounded-xl shadow-sm ring-1 ring-black/5", className)}
     >
@@ -77,12 +81,12 @@ function ColorInput({ label, value, onChange }: { label: string; value: string; 
           value={value}
           onChange={(e) => onChange(e.target.value)}
           className="absolute -inset-2 size-12 cursor-pointer border-0 p-0"
-          aria-label={`${label} color`}
+          aria-label={t(`${label} color`)}
         />
       </span>
       <span className="grid leading-tight">
         <span>{label}</span>
-        <span className="font-mono text-xs uppercase text-muted-foreground">{value}</span>
+        <span dir="ltr" className="font-mono text-xs uppercase text-muted-foreground">{value}</span>
       </span>
     </label>
   );
@@ -101,6 +105,7 @@ export function QrPanel({
   options?: QrOptions;
   onOptionsChange?: (o: QrOptions) => void;
 }) {
+  useLocale();
   const [local, setLocal] = useState<QrOptions>(DEFAULT_QR_OPTIONS);
   const options = controlled ?? local;
   const setOptions = (patch: Partial<QrOptions>) => {
@@ -116,8 +121,8 @@ export function QrPanel({
   const name = slugify(filename, "whatsapp-qr");
 
   const downloadPng = async () => {
-    const blob = await toPngBlob(value, options, pngSize);
-    if (!blob) return toast.error("Could not create the PNG.");
+    const blob = await toPngBlob(value, options, pngSize).catch(() => null);
+    if (!blob) return toast.error(t("Could not create the PNG."));
     downloadBlob(blob, `${name}-${pngSize}.png`);
   };
   const downloadSvg = () => {
@@ -127,7 +132,8 @@ export function QrPanel({
   };
   const copySvg = async () => {
     const svg = toSvgString(value, options, 512);
-    if (svg && (await copyText(svg))) toast.success("SVG code copied");
+    if (svg && (await copyText(svg))) toast.success(t("SVG code copied"));
+    else toast.error(t("Copy failed — select the text and copy it manually."));
   };
 
   return (
@@ -167,7 +173,7 @@ export function QrPanel({
                   options.foreground === c ? "ring-ring" : "ring-transparent hover:ring-border",
                 )}
                 style={{ background: c }}
-                aria-label={`Use ${c}`}
+                aria-label={t(`Use ${c}`)}
               />
             ))}
           </div>
@@ -203,7 +209,7 @@ export function QrPanel({
             <div className="grid gap-3">
               <div className="flex justify-between">
                 <Label>Quiet zone</Label>
-                <span className="text-xs tabular-nums text-muted-foreground">{options.margin} modules</span>
+                <span className="text-xs tabular-nums text-muted-foreground">{plural(options.margin, "{count} module", "{count} modules")}</span>
               </div>
               <Slider
                 min={0}

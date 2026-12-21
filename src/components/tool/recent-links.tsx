@@ -1,5 +1,8 @@
 "use client";
 
+import { t } from "@/i18n";
+import { useLocale } from "@/use-locale";
+
 import Link from "next/link";
 import { toast } from "sonner";
 import { Copy as CopyIcon, MoreHorizontal, Pencil, Trash2, ExternalLink } from "lucide-react";
@@ -32,13 +35,14 @@ export function removeWithUndo(id: string) {
   if (index === -1) return;
   const removed = before[index];
   deleteLink(id);
-  toast("Link deleted", { action: { label: "Undo", onClick: () => restoreLinks([removed], index) } });
+  toast(t("Link deleted"), { action: { label: t("Undo"), onClick: () => restoreLinks([removed], index) } });
 }
 
 export function LinkActionsMenu({ link, onEdit }: { link: SavedLink; onEdit: (l: SavedLink) => void }) {
+  useLocale();
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`Actions for ${link.label}`} />}>
+      <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" translate="no" aria-label={t("Actions for {label}", { label: link.label })} />}>
         <MoreHorizontal />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-44">
@@ -47,8 +51,8 @@ export function LinkActionsMenu({ link, onEdit }: { link: SavedLink; onEdit: (l:
         </DropdownMenuItem>
         <DropdownMenuItem
           onClick={() => {
-            if (duplicateLink(link.id)) toast.success("Link duplicated");
-            else toast.error("My links is full (500 links). Delete some links first.");
+            if (duplicateLink(link.id)) toast.success(t("Link duplicated"));
+            else toast.error(t("My links is full (500 links). Delete some links first."));
           }}
         >
           <CopyIcon /> Duplicate
@@ -66,6 +70,7 @@ export function LinkActionsMenu({ link, onEdit }: { link: SavedLink; onEdit: (l:
 }
 
 export function RecentLinks({ onEdit, activeId }: { onEdit: (l: SavedLink) => void; activeId: string | null }) {
+  useLocale();
   const links = useSavedLinks();
   const recent = links.slice(0, 5);
 
@@ -76,7 +81,7 @@ export function RecentLinks({ onEdit, activeId }: { onEdit: (l: SavedLink) => vo
         {links.length > 0 && (
           <CardAction>
             <Link href="/links" className="text-sm text-primary hover:underline">
-              View all ({links.length})
+              {t("View all ({count})", { count: links.length })}
             </Link>
           </CardAction>
         )}
@@ -99,12 +104,12 @@ export function RecentLinks({ onEdit, activeId }: { onEdit: (l: SavedLink) => vo
                 <Flag code={link.country} />
                 <button
                   type="button"
-                  className="min-w-0 flex-1 text-left"
+                  className="min-w-0 flex-1 text-start"
                   onClick={() => onEdit(link)}
                   title="Edit this link"
                 >
-                  <span translate="no" className="block truncate text-sm font-medium">{link.label}</span>
-                  <span className="block truncate font-mono text-xs text-muted-foreground">{link.url}</span>
+                  <span translate="no" dir={link.label?.startsWith("+") ? "ltr" : "auto"} className="block truncate text-sm font-medium">{link.label}</span>
+                  <span dir="ltr" translate="no" className="block truncate font-mono text-xs text-muted-foreground">{link.url}</span>
                 </button>
                 <CopyButton text={link.url} label="Copy link" size="icon-sm" variant="ghost" toastMessage="Link copied" />
                 <LinkActionsMenu link={link} onEdit={onEdit} />

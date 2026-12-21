@@ -1,5 +1,8 @@
 "use client";
 
+import { t } from "@/i18n";
+import { useLocale } from "@/use-locale";
+
 import { useState } from "react";
 import type { CountryCode } from "libphonenumber-js";
 import { ChevronsUpDown } from "lucide-react";
@@ -14,7 +17,7 @@ import {
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
-import { COUNTRIES, POPULAR_COUNTRIES, flagSrc, getCountry } from "@/lib/countries";
+import { countriesFor, POPULAR_COUNTRIES, flagSrc, getCountry } from "@/lib/countries";
 import { cn } from "@/lib/utils";
 
 export function Flag({ code, className }: { code: string; className?: string }) {
@@ -44,8 +47,9 @@ export function CountryPicker({
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
-  const selected = getCountry(value);
-  const popular = POPULAR_COUNTRIES.map((c) => getCountry(c)).filter((c) => !!c);
+  const lang = useLocale();
+  const selected = getCountry(value, lang);
+  const popular = POPULAR_COUNTRIES.map((c) => getCountry(c, lang)).filter((c) => !!c);
 
   const select = (code: CountryCode) => {
     onChange(code);
@@ -60,13 +64,13 @@ export function CountryPicker({
             id={id}
             type="button"
             variant="outline"
-            aria-label={`Country: ${selected?.name ?? value} (+${selected?.dialCode ?? ""}). Change country`}
+            aria-label={t("Country: {country} (+{code}). Change country", { country: selected?.name ?? value, code: selected?.dialCode ?? "" })}
             className={cn("h-10 shrink-0 justify-between gap-2 px-2.5 font-normal", className)}
           />
         }
       >
         <Flag code={value} />
-        <span className="tabular-nums">+{selected?.dialCode}</span>
+        <span dir="ltr" className="tabular-nums">+{selected?.dialCode}</span>
         <ChevronsUpDown className="size-3.5 text-muted-foreground" />
       </PopoverTrigger>
       <PopoverContent className="w-[min(320px,calc(100vw-2rem))] p-0" align="start">
@@ -74,22 +78,22 @@ export function CountryPicker({
           <CommandInput placeholder="Search country or code…" />
           <CommandList className="max-h-72">
             <CommandEmpty>No country found.</CommandEmpty>
-            <CommandGroup heading="Popular">
+            <CommandGroup heading={t("Popular")}>
               {popular.map((c) => (
-                <CommandItem key={`p-${c.code}`} value={`popular ${c.name} ${c.code} +${c.dialCode}`} onSelect={() => select(c.code)}>
+                <CommandItem key={`p-${c.code}`} value={`popular ${c.name} ${c.code} +${c.dialCode}`} keywords={[getCountry(c.code)?.name ?? c.code]} onSelect={() => select(c.code)}>
                   <Flag code={c.code} />
                   <span translate="no" className="truncate">{c.name}</span>
-                  <span className="ml-auto text-xs tabular-nums text-muted-foreground">+{c.dialCode}</span>
+                  <span dir="ltr" className="ms-auto text-xs tabular-nums text-muted-foreground">+{c.dialCode}</span>
                 </CommandItem>
               ))}
             </CommandGroup>
             <CommandSeparator />
-            <CommandGroup heading="All countries">
-              {COUNTRIES.map((c) => (
-                <CommandItem key={c.code} value={`${c.name} ${c.code} +${c.dialCode}`} onSelect={() => select(c.code)}>
+            <CommandGroup heading={t("All countries")}>
+              {countriesFor(lang).all.map((c) => (
+                <CommandItem key={c.code} value={`${c.name} ${c.code} +${c.dialCode}`} keywords={[getCountry(c.code)?.name ?? c.code]} onSelect={() => select(c.code)}>
                   <Flag code={c.code} />
                   <span translate="no" className="truncate">{c.name}</span>
-                  <span className="ml-auto text-xs tabular-nums text-muted-foreground">+{c.dialCode}</span>
+                  <span dir="ltr" className="ms-auto text-xs tabular-nums text-muted-foreground">+{c.dialCode}</span>
                 </CommandItem>
               ))}
             </CommandGroup>
