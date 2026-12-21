@@ -165,7 +165,7 @@ export function LinksManager() {
                 <div className="flex items-start gap-3">
                   <Flag code={l.country} className="mt-1" />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium">{l.label}</p>
+                    <p translate="no" className="truncate font-medium">{l.label}</p>
                     <p className="text-xs text-muted-foreground">
                       {getCountry(l.country)?.name} · +{l.digits} · {dateFmt.format(l.updatedAt)}
                     </p>
@@ -173,7 +173,7 @@ export function LinksManager() {
                   <LinkActionsMenu link={l} onEdit={edit} />
                 </div>
                 {l.message && (
-                  <p className="line-clamp-2 rounded-md bg-chat-out/50 px-2.5 py-1.5 text-sm whitespace-pre-line">{l.message}</p>
+                  <p translate="no" className="line-clamp-2 rounded-md bg-chat-out/50 px-2.5 py-1.5 text-sm whitespace-pre-line">{l.message}</p>
                 )}
                 <code className={cn("block truncate font-mono text-xs text-muted-foreground")} title={l.url}>
                   {l.url}

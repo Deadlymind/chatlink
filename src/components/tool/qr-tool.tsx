@@ -106,7 +106,7 @@ export function QrTool() {
                   </SelectTrigger>
                   <SelectContent>
                     {links.map((l) => (
-                      <SelectItem key={l.id} value={l.id}>
+                      <SelectItem translate="no" key={l.id} value={l.id}>
                         {l.label}
                       </SelectItem>
                     ))}

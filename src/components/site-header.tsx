@@ -1,5 +1,6 @@
 "use client";
 
+import { LanguageMenu } from "../app/language";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -24,7 +25,7 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/70">
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4">
-        <Link href="/" className="shrink-0 rounded-md focus-visible:ring-3 focus-visible:ring-ring/50 outline-none" aria-label="ChatLink home">
+        <Link translate="no" href="/" className="shrink-0 rounded-md focus-visible:ring-3 focus-visible:ring-ring/50 outline-none" aria-label="ChatLink home">
           <Logo />
         </Link>
         <nav className="ml-4 hidden items-center gap-1 lg:flex" aria-label="Tools">
@@ -43,6 +44,8 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-1">
+          <LanguageMenu />
+
           <ThemeToggle />
           <Button
             variant="ghost"

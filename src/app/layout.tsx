@@ -1,3 +1,4 @@
+import { LanguageRuntime } from "./language";
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
@@ -70,6 +71,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Toaster position="bottom-center" />
           </TooltipProvider>
         </ThemeProvider>
+        <LanguageRuntime />
+
       </body>
     </html>
   );

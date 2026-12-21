@@ -208,7 +208,7 @@ export function BulkTool() {
                   browse
                 </button>
               </p>
-              {fileName && <p className="text-xs text-muted-foreground">Loaded: {fileName}</p>}
+              {fileName && <p className="text-xs text-muted-foreground">Loaded: <bdi translate="no">{fileName}</bdi></p>}
               <input
                 ref={fileRef}
                 type="file"
@@ -281,7 +281,7 @@ export function BulkTool() {
                     <SelectContent>
                       {key !== "phone" && <SelectItem value={NONE}>— None —</SelectItem>}
                       {(parsed?.headers ?? []).filter(Boolean).map((h) => (
-                        <SelectItem key={h} value={h}>
+                        <SelectItem translate="no" key={h} value={h}>
                           {h}
                         </SelectItem>
                       ))}

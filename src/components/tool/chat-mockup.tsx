@@ -38,7 +38,7 @@ export function ChatMockup({
           {avatar || "?"}
         </div>
         <div className="min-w-0">
-          <p className="truncate text-sm font-medium leading-tight">{title || "Your business"}</p>
+          <p className="truncate text-sm font-medium leading-tight">{title ? <bdi translate="no">{title}</bdi> : "Your business"}</p>
           <p className="truncate text-[11px] leading-tight opacity-75">{subtitle || "Chat"}</p>
         </div>
       </div>
@@ -49,7 +49,7 @@ export function ChatMockup({
         </span>
         {text ? (
           <div className="ml-auto max-w-[85%] rounded-lg rounded-tr-none bg-chat-out px-2.5 py-1.5 text-[13px] leading-snug text-foreground shadow-sm opacity-60">
-            <p className="max-h-36 overflow-hidden whitespace-pre-wrap break-words">{text}</p>
+            <p translate="no" className="max-h-36 overflow-hidden whitespace-pre-wrap break-words">{text}</p>
             <p className="mt-0.5 text-right text-[10px] text-muted-foreground">after sending</p>
           </div>
         ) : (
@@ -68,7 +68,7 @@ export function ChatMockup({
               !text && "text-muted-foreground",
             )}
           >
-            {text || "Message"}
+            {text ? <bdi translate="no">{text}</bdi> : "Message"}
           </p>
           <Paperclip className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         </div>

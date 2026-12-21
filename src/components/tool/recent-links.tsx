@@ -103,7 +103,7 @@ export function RecentLinks({ onEdit, activeId }: { onEdit: (l: SavedLink) => vo
                   onClick={() => onEdit(link)}
                   title="Edit this link"
                 >
-                  <span className="block truncate text-sm font-medium">{link.label}</span>
+                  <span translate="no" className="block truncate text-sm font-medium">{link.label}</span>
                   <span className="block truncate font-mono text-xs text-muted-foreground">{link.url}</span>
                 </button>
                 <CopyButton text={link.url} label="Copy link" size="icon-sm" variant="ghost" toastMessage="Link copied" />

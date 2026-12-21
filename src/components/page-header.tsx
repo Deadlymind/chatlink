@@ -23,7 +23,7 @@ export function PageHeader({
             {eyebrow}
           </p>
         )}
-        <h1 className="max-w-3xl text-3xl font-semibold tracking-tight text-balance md:text-4xl">{title}</h1>
+        <h1 translate="no" className="max-w-3xl text-3xl font-semibold tracking-tight text-balance md:text-4xl">{title}</h1>
         <p className="mt-3 max-w-2xl text-base text-pretty text-muted-foreground md:text-lg">{description}</p>
         {children}
       </div>

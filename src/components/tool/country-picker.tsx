@@ -78,7 +78,7 @@ export function CountryPicker({
               {popular.map((c) => (
                 <CommandItem key={`p-${c.code}`} value={`popular ${c.name} ${c.code} +${c.dialCode}`} onSelect={() => select(c.code)}>
                   <Flag code={c.code} />
-                  <span className="truncate">{c.name}</span>
+                  <span translate="no" className="truncate">{c.name}</span>
                   <span className="ml-auto text-xs tabular-nums text-muted-foreground">+{c.dialCode}</span>
                 </CommandItem>
               ))}
@@ -88,7 +88,7 @@ export function CountryPicker({
               {COUNTRIES.map((c) => (
                 <CommandItem key={c.code} value={`${c.name} ${c.code} +${c.dialCode}`} onSelect={() => select(c.code)}>
                   <Flag code={c.code} />
-                  <span className="truncate">{c.name}</span>
+                  <span translate="no" className="truncate">{c.name}</span>
                   <span className="ml-auto text-xs tabular-nums text-muted-foreground">+{c.dialCode}</span>
                 </CommandItem>
               ))}
