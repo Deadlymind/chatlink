@@ -68,7 +68,8 @@ export function makeRows({ head, rows }: Table, { mapping, country: usual, messa
   return rows.slice(0, mostRows).map((row, at) => {
     const doubts: Trouble[] = [];
     const code = cell(row, "country").toUpperCase();
-    if (code && !isCountryCode(code)) doubts.push({ text: "“{code}” is not a two-letter country code. The usual country was taken.", values: { code: code.slice(0, 20) } });
+    const written = code.slice(0, 20);
+    if (code && !isCountryCode(code)) doubts.push({ text: "“{code}” is not a two-letter country code. The usual country was taken.", values: { code: written } });
     const input = cell(row, "phone");
     const phone = analyze(input, isCountryCode(code) ? code : usual);
     const own = cell(row, "message");

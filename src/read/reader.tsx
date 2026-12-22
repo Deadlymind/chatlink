@@ -1,5 +1,5 @@
 "use client";
-import { CircleAlert, CircleCheck, Info } from "lucide-react";
+import { CircleAlert, Info } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useMemo, useState } from "react";
 import { plural, t } from "@/i18n";

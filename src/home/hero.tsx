@@ -65,7 +65,7 @@ export function Hero() {
     <section id="generator" className="hero">
       <div className="hero-write">
         <h1>Say it for them</h1>
-        <p className="lead">A WhatsApp link that opens the chat with your customer's first words already typed.</p>
+        <p className="lead">A WhatsApp link that opens the chat with your customer&apos;s first words already typed.</p>
         <div className={`bubble them number-bubble${lit === "number" ? " lit" : ""}`}>
           <NumberField
             label="Your WhatsApp number"

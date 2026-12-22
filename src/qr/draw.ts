@@ -23,7 +23,7 @@ export const partInks: Record<Part, string> = { address: "#007a53", number: "#0d
 
 /** Where the three pieces stand in a link of this app. */
 export function partRanges(content: string): Record<Part, [number, number]> | null {
-  const [, address, number, words] = /^(https:\/\/wa\.me\/)(\d*)(\?text=.*)?$/s.exec(content) ?? [];
+  const [, address, number, words] = /^(https:\/\/wa\.me\/)(\d*)(\?text=[^]*)?$/.exec(content) ?? [];
   if (!address) return null;
   const from = address.length + number.length;
   return { address: [0, address.length], number: [address.length, from], words: [from, from + (words ?? "").length] };

@@ -87,7 +87,7 @@ const isObject = (value: unknown): value is Record<string, unknown> => typeof va
 /** Takes over what has the same kind of value as the pattern. Whatever is missing or broken keeps the pattern's. */
 function like<T extends object>(pattern: T, stored: unknown): T {
   if (!isObject(stored)) return pattern;
-  const out: Record<string, unknown> = { ...pattern };
+  const out: Record<string, unknown> = Object.fromEntries(Object.entries(pattern));
   for (const [key, usual] of Object.entries(pattern)) {
     const value = stored[key];
     if (typeof value === typeof usual && usual !== null && !isObject(usual) && Array.isArray(value) === Array.isArray(usual)) out[key] = value;

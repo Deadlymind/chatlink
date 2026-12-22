@@ -83,7 +83,7 @@ export function RecentLinks() {
   useLocale();
   const links = useSavedLinks();
   const actions = useLinkActions();
-  if (!links.length) return <p className="hint">Links you save appear here. They're stored only in this browser.</p>;
+  if (!links.length) return <p className="hint">Links you save appear here. They&apos;re stored only in this browser.</p>;
   return (
     <div className="recent">
       <ul>
