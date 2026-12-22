@@ -9,8 +9,7 @@ export function SiteFooter() {
         <div className="space-y-3">
           <Logo />
           <p className="max-w-sm text-sm text-muted-foreground">
-            Free click-to-chat tools for businesses. No sign-up, no tracking, no servers — everything you create
-            stays in your browser.
+            Free tools to help customers start a chat with your business. Everything runs in your browser, with no sign-up or tracking.
           </p>
         </div>
         <div>

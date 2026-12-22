@@ -322,7 +322,7 @@ export function ButtonTool() {
           <CardHeader>
             <CardTitle>Embed code</CardTitle>
             <CardDescription>
-              Paste the snippet just before <code className="rounded bg-muted px-1">&lt;/body&gt;</code> on every page. No
+              Paste the snippet just before <code dir="ltr" className="rounded bg-muted px-1">&lt;/body&gt;</code> on every page. No
               external scripts, cookies or tracking.
             </CardDescription>
           </CardHeader>
@@ -367,7 +367,7 @@ export function ButtonTool() {
               </li>
               <li>
                 <strong className="text-foreground">Shopify:</strong> Online Store → Themes → Edit code → theme.liquid, before{" "}
-                <code>&lt;/body&gt;</code>.
+                <code dir="ltr">&lt;/body&gt;</code>.
               </li>
               <li>
                 <strong className="text-foreground">Wix / Squarespace:</strong> use “Custom code” / “Code injection” in the footer.

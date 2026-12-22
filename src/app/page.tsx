@@ -64,8 +64,8 @@ const STEPS = [
 
 const BENEFITS = [
   { icon: Lock, title: "Private by design", text: "No server, no database, no tracking. Your data never leaves your browser." },
-  { icon: ShieldCheck, title: "Correctly encoded", text: "Numbers normalised to international format and messages safely URL-encoded." },
-  { icon: Zap, title: "Instant & free", text: "No account, no limits, no watermark on QR codes." },
+  { icon: ShieldCheck, title: "Correctly encoded", text: "Phone numbers use international format, and messages are safely encoded for the link." },
+  { icon: Zap, title: "Instant & free", text: "No account required. Download QR codes without watermarks." },
   { icon: Smartphone, title: "Mobile-first", text: "Built to be used on a phone, right where you chat with customers." },
 ];
 

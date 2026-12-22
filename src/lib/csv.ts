@@ -57,7 +57,9 @@ export function describeCsvError(error: Papa.ParseError) {
   } else {
     detail = t("Invalid quotation mark.");
   }
-  return `${t("Row")} ${(error.row ?? 0) + 2}: ${detail}`;
+  // Papa Parse counts the header for quote errors, but not for field mismatches.
+  const row = (error.row ?? 0) + (error.type === "Quotes" ? 1 : 2);
+  return t("Row {row} — {detail}", { row, detail });
 }
 
 const ALIASES = {

@@ -106,7 +106,7 @@ export function QrTool() {
                 <p className="text-sm text-muted-foreground">You have no saved links yet.</p>
               ) : (
                 <Select value={savedId} onValueChange={(v) => setSavedId(v as string | null)}>
-                  <SelectTrigger className="h-10 w-full">
+                  <SelectTrigger aria-label={t("Choose a saved link")} className="h-10 w-full">
                     <SelectValue placeholder="Select a link">
                       {() => saved ? <bdi translate="no">{saved.label}</bdi> : "Select a link"}
                     </SelectValue>

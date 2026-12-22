@@ -192,7 +192,7 @@ export function QrPanel({
             <div className="grid gap-2">
               <Label>Error correction</Label>
               <Select value={options.errorCorrection} onValueChange={(v) => v && setOptions({ errorCorrection: v as ErrorLevel })}>
-                <SelectTrigger className="h-10 w-full">
+                <SelectTrigger aria-label={t("Error correction")} className="h-10 w-full">
                   <SelectValue>{(v: ErrorLevel) => LEVELS.find((l) => l.value === v)?.label}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>

@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 const FAQ = [
   {
     q: "What should my CSV look like?",
-    a: "A header row and one contact per row. Only a phone column is required. Optional columns: name, country (two-letter code such as US, GB, IN) and message. Download the template to get started.",
+    a: "Start with a header row, then add one contact per row. Only the phone column is required. You can also include a name, a two-letter country code (such as US, GB or IN) and a message. Download the template to get started.",
   },
   {
     q: "Is my file uploaded?",

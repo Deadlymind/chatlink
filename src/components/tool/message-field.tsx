@@ -50,9 +50,9 @@ export function TemplatePicker({ onPick }: { onPick: MessageChange }) {
         <FileText /> Templates
       </PopoverTrigger>
       <PopoverContent align="end" className="w-[min(360px,calc(100vw-2rem))] p-0">
-        <Command>
+        <Command label={t("Search templates")}>
           <CommandInput placeholder="Search templates…" />
-          <CommandList className="max-h-80">
+          <CommandList label={t("Message templates")} className="max-h-80">
             <CommandEmpty>No template found.</CommandEmpty>
             {CATEGORIES.map((cat) => (
               <CommandGroup key={cat} heading={t(CATEGORY_LABELS[cat])}>

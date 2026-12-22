@@ -74,9 +74,9 @@ export function CountryPicker({
         <ChevronsUpDown className="size-3.5 text-muted-foreground" />
       </PopoverTrigger>
       <PopoverContent className="w-[min(320px,calc(100vw-2rem))] p-0" align="start">
-        <Command>
+        <Command label={t("Search country or code…")}>
           <CommandInput placeholder="Search country or code…" />
-          <CommandList className="max-h-72">
+          <CommandList label={t("All countries")} className="max-h-72">
             <CommandEmpty>No country found.</CommandEmpty>
             <CommandGroup heading={t("Popular")}>
               {popular.map((c) => (

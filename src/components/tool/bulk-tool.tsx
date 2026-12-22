@@ -289,7 +289,7 @@ export function BulkTool() {
                     onValueChange={(v) => setField(key, v as string | null)}
                     disabled={!parsed}
                   >
-                    <SelectTrigger className="h-9 w-full">
+                    <SelectTrigger aria-label={t(FIELD_LABELS[key])} className="h-9 w-full">
                       <SelectValue>{(v: string) => (v === NONE ? "— None —" : <bdi translate="no">{v}</bdi>)}</SelectValue>
                     </SelectTrigger>
                     <SelectContent>
@@ -318,12 +318,12 @@ export function BulkTool() {
                 placeholder={t("Hi {name}! Thanks for visiting.")}
               />
               <p className="text-xs text-muted-foreground">
-                Used when a row has no message. Insert any column with {"{column_name}"}
+                {t("Use {column_name} to insert a column value. This message applies only to rows without their own message.")}
                 {parsed?.headers.length ? (
                   <>
-                    {" "}— available:{" "}
+                    <span className="mt-2 block font-medium">{t("Available fields")}</span>
                     {parsed.headers.filter(Boolean).map((h) => (
-                      <code dir="ltr" key={h} className="mx-0.5 rounded bg-muted px-1">{`{${varKey(h)}}`}</code>
+                      <code dir="auto" key={h} className="mx-0.5 inline-block max-w-full rounded bg-muted px-1 [overflow-wrap:anywhere]">{`{${varKey(h)}}`}</code>
                     ))}
                   </>
                 ) : null}

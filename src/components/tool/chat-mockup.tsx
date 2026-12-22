@@ -39,7 +39,7 @@ export function ChatMockup({
         </div>
         <div className="min-w-0">
           <p className="truncate text-sm font-medium leading-tight">{title ? <bdi translate="no" dir={title.startsWith("+") ? "ltr" : "auto"}>{title}</bdi> : "Your business"}</p>
-          <p className="truncate text-[11px] leading-tight opacity-75">{subtitle?.startsWith("+") ? <bdi dir="ltr">{subtitle}</bdi> : subtitle || "Chat"}</p>
+          <p className="line-clamp-2 text-[11px] leading-snug opacity-75">{subtitle?.startsWith("+") ? <bdi dir="ltr">{subtitle}</bdi> : subtitle || "Chat"}</p>
         </div>
       </div>
 
@@ -54,7 +54,7 @@ export function ChatMockup({
           </div>
         ) : (
           <p className="mx-auto max-w-[85%] rounded-md bg-chat-in/90 px-2.5 py-1.5 text-center text-[11px] text-muted-foreground shadow-sm">
-            No prefilled message — the chat opens empty.
+            No prefilled message. The chat will open with an empty message box.
           </p>
         )}
       </div>

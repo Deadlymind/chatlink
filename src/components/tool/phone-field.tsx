@@ -78,7 +78,7 @@ export function PhoneField({
         {result.status === "empty" && <Info className="mt-px size-3.5 shrink-0" />}
         <span>
           {result.status === "empty"
-            ? "Pick the country, then type the number. You can also paste a full +international number."
+            ? "Choose a country and enter the number, or paste a full international number starting with +."
             : result.status === "invalid"
               ? t(result.message)
               : (
@@ -86,7 +86,7 @@ export function PhoneField({
                     <span dir="ltr" className="font-medium tabular-nums">{result.international}</span>
                     {" · "}
                     {t(result.message)}
-                    {detected ? ` ${t("· Detected")} ${detected.name}` : ""}
+                    {detected ? ` · ${t("Detected country: {country}", { country: detected.name })}` : ""}
                   </>
                 )}
         </span>

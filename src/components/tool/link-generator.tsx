@@ -202,11 +202,9 @@ function GeneratorForm({
               <CardContent className="pt-1">
                 <QrPanel value={url} filename={draft.label || phone.digits || "whatsapp-qr"} compact />
                 <p className="mt-4 text-center text-xs text-muted-foreground">
-                  More styling and sizes in the{" "}
                   <Link className="underline underline-offset-2 hover:text-foreground" href="/qr-code">
-                    QR code generator
+                    Explore more QR code styles and sizes
                   </Link>
-                  .
                 </p>
               </CardContent>
             </Card>

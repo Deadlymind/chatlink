@@ -17,7 +17,7 @@ export default function LinksPage() {
         icon={Bookmark}
         eyebrow="Saved on this device"
         title="My saved links"
-        description="Everything here lives in your browser's local storage — nobody else can see it. Export a CSV to keep a backup or move to another device."
+        description="Your links are saved in this browser on this device. Export a CSV file to back them up or move them to another device."
       />
       <div className="mx-auto max-w-6xl px-4 py-10 pb-16">
         <LinksManager />
