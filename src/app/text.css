@@ -1,0 +1,65 @@
+/* Pages to read: questions, privacy, and the page that is not there. */
+.text-head {
+  max-width: 1488px;
+  margin: 0 auto;
+  padding: clamp(24px, 4vw, 60px) var(--edge) clamp(20px, 3vw, 40px);
+}
+.text-head h1 {
+  font-size: clamp(52px, 9vw, 136px);
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+.text-head > p {
+  max-width: 36em;
+  margin-top: 14px;
+  font-size: clamp(18px, 1.6vw, 23px);
+}
+.text-head nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+  margin-top: 22px;
+}
+.text-head nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 800;
+}
+.text .asked {
+  padding-block: clamp(32px, 4vw, 60px);
+}
+.text .asked h2 {
+  font-size: clamp(27px, 2.9vw, 42px);
+}
+.text-end {
+  max-width: 1488px;
+  margin: 0 auto;
+  padding: 16px var(--edge) 96px;
+  font-size: 20px;
+}
+.kept {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+  max-width: 640px;
+}
+.kept ul {
+  display: grid;
+  gap: 6px;
+}
+.kept li {
+  position: relative;
+  padding-inline-start: 24px;
+}
+/* A small bubble instead of a dot */
+.kept li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0.45em;
+  width: 13px;
+  height: 11px;
+  border-radius: 6px 6px 6px 0;
+  background: var(--green);
+}

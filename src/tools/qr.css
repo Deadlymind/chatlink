@@ -1,0 +1,18 @@
+.qr-stage {
+  display: grid;
+  gap: 22px;
+  width: min(100%, 560px);
+}
+.qr-stage .ribbon {
+  --ribbon-height: 56px;
+  --ribbon-size: 19px;
+}
+.qr-stage figcaption {
+  display: grid;
+  gap: 8px;
+  color: var(--soft);
+  font-size: 15px;
+}
+.qr-widths {
+  flex-basis: 100%;
+}

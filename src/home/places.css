@@ -1,0 +1,241 @@
+.places {
+  background: var(--night);
+  color: var(--on-night);
+  padding: clamp(56px, 7vw, 110px) var(--edge);
+}
+.places > * {
+  max-width: 1488px;
+  margin-inline: auto;
+}
+.places h2 {
+  font-size: clamp(34px, 5vw, 76px);
+  letter-spacing: -0.03em;
+}
+.places-lead {
+  margin-top: 10px;
+  font-size: clamp(17px, 1.45vw, 21px);
+}
+.places-grid {
+  display: grid;
+  grid-template: "door site site" auto "door table bill" auto / minmax(0, 1.12fr) minmax(0, 1fr) minmax(0, 0.92fr);
+  gap: clamp(36px, 4vw, 64px) clamp(28px, 3.4vw, 56px);
+  margin-top: clamp(32px, 4vw, 60px);
+}
+.places article {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+.places h3 {
+  font-size: 24px;
+}
+.places article p {
+  margin-top: 4px;
+  max-width: 26em;
+  color: #a3cab9;
+}
+.places article a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #ffe07a;
+  font-weight: 800;
+}
+.places :focus-visible {
+  outline-color: #ffe07a;
+}
+.places svg {
+  width: 100%;
+  height: auto;
+}
+
+/* The shop door: glass, a frame, a handle, and the sticker on it */
+.place-door {
+  grid-area: door;
+}
+.door {
+  position: relative;
+  flex: 1;
+  display: grid;
+  min-height: 480px;
+  padding: clamp(18px, 2.2vw, 34px);
+  padding-inline-end: clamp(52px, 5vw, 80px);
+  border-radius: 14px 14px 0 0;
+  background: #007a53;
+}
+.pane {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 12% 10%;
+  overflow: hidden;
+  background: #c4ead4;
+}
+/* Two stripes of light on the glass */
+.pane::before,
+.pane::after {
+  content: "";
+  position: absolute;
+  inset-block: -20%;
+  left: 12%;
+  width: 16%;
+  background: #d8f3e3;
+  transform: skewX(-18deg);
+}
+.pane::after {
+  left: 36%;
+  width: 5%;
+}
+.pane svg {
+  position: relative;
+  z-index: 1;
+  max-width: 420px;
+  overflow: visible;
+}
+.door > i {
+  position: absolute;
+  inset-inline-end: clamp(18px, 1.8vw, 30px);
+  top: 46%;
+  width: clamp(16px, 1.5vw, 22px);
+  height: 118px;
+  border-radius: 11px;
+  background: #ffe07a;
+}
+
+/* The corner of a website */
+.place-site {
+  grid-area: site;
+}
+.window {
+  overflow: hidden;
+  border-radius: 14px;
+  background: #fff;
+  color: #0d2e22;
+}
+.window-bar {
+  padding: 9px 18px;
+  background: #d8f3e3;
+  font-size: 15px;
+}
+.window-page {
+  position: relative;
+  min-height: clamp(260px, 21vw, 330px);
+  padding: 26px 28px;
+}
+.window-page > b {
+  display: block;
+  margin-bottom: 20px;
+  font-size: clamp(24px, 2.6vw, 38px);
+}
+.window-page > i {
+  display: block;
+  width: 46%;
+  height: 12px;
+  margin-top: 14px;
+  border-radius: 6px;
+  background: #d8f3e3;
+}
+.window-page > i:nth-of-type(2) {
+  width: 38%;
+}
+.window-page > i:nth-of-type(3) {
+  width: 42%;
+}
+.window-hello {
+  --r: 18px;
+  --tail: 13px;
+  position: absolute;
+  inset-inline-end: 22px;
+  bottom: 100px;
+  max-width: min(290px, 78%);
+  padding: 12px 18px;
+  background: #ffe07a;
+  font-size: 17px;
+  line-height: 1.35;
+  white-space: pre-line;
+}
+.window-btn {
+  position: absolute;
+  inset-inline-end: 22px;
+  bottom: 22px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 44px);
+  min-height: 56px;
+  padding: 8px 22px;
+  border-radius: 28px;
+  font-weight: 800;
+}
+.window-btn svg {
+  width: 28px;
+  height: 28px;
+}
+
+/* The tent on its table */
+.place-table {
+  grid-area: table;
+}
+.table {
+  display: grid;
+  align-items: end;
+  flex: 1;
+  padding: 34px 22px 26px;
+  border-bottom: 14px solid #17634a;
+  background: #17382c;
+  border-radius: 14px 14px 0 0;
+}
+.table svg {
+  border-radius: 3px;
+}
+
+/* The last lines of an invoice, and the strip under them */
+.place-bill {
+  grid-area: bill;
+}
+.bill {
+  flex: 1;
+  display: grid;
+  align-content: end;
+  gap: 12px;
+  padding: 24px;
+  background: #fff;
+  color: #0d2e22;
+}
+.bill > i {
+  height: 10px;
+  border-radius: 5px;
+  background: #d8f3e3;
+}
+.bill > i:nth-of-type(2) {
+  width: 82%;
+}
+.bill > i:nth-of-type(3) {
+  width: 64%;
+}
+.bill > b {
+  padding: 8px 0 6px;
+  border-top: 3px solid #0d2e22;
+  font-size: 20px;
+}
+
+@media (max-width: 1000px) {
+  .places-grid {
+    grid-template: "door door" auto "site site" auto "table bill" auto / minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .door {
+    min-height: 0;
+  }
+  .pane {
+    padding-block: 7%;
+  }
+}
+@media (max-width: 640px) {
+  .places-grid {
+    grid-template: "door" auto "site" auto "table" auto "bill" auto / minmax(0, 1fr);
+  }
+  .window-page {
+    min-height: 300px;
+  }
+}

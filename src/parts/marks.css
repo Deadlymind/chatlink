@@ -1,0 +1,44 @@
+/* Behind the field nothing may change the width of a letter, or the caret would stand beside it. */
+.editor-mirror .m-b {
+  -webkit-text-stroke: 0.045em currentColor;
+}
+.editor-mirror .m-i {
+  font-style: oblique 12deg;
+}
+.m-s {
+  text-decoration: line-through;
+}
+.editor-mirror .m-c {
+  border-radius: 0.2em;
+  background: rgb(13 46 34 / 0.12);
+}
+.editor-mirror .m-sign,
+.m-lead {
+  color: #7a5a00;
+}
+
+.chat-text p {
+  min-height: 1lh;
+}
+.chat-text .m-b {
+  font-weight: 800;
+}
+.chat-text .m-i {
+  font-style: italic;
+}
+.chat-text .m-c {
+  font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+  font-size: 0.92em;
+}
+.chat-text :is(.m-bullet, .m-number) {
+  display: flex;
+  gap: 0.5em;
+}
+.chat-text :is(.m-bullet, .m-number) > i {
+  flex: none;
+  font-style: normal;
+}
+.chat-text .m-quote {
+  padding-inline-start: 0.6em;
+  border-inline-start: 4px solid currentColor;
+}

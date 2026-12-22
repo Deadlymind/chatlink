@@ -1,93 +1,120 @@
-import { t } from "@/i18n";
-import Papa from "papaparse";
+/** Tables as spreadsheets write them, in and out. */
+export type Table = { head: string[]; rows: string[][] };
+
+/** The text of a file. Spreadsheets write UTF-8, UTF-16 or, on older systems, one byte for each letter. */
+export function textOf(file: ArrayBuffer): string {
+  const bytes = new Uint8Array(file);
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder("utf-16le").decode(bytes);
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder("utf-16be").decode(bytes);
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return new TextDecoder("windows-1252").decode(bytes);
+  }
+}
+
+const separators = [",", ";", "\t", "|"] as const;
+
+/** The sign that splits the first lines most evenly, not counting what is inside quotes. */
+export function separatorOf(text: string): string {
+  const counts = separators.map((sign) => {
+    const perLine: number[] = [];
+    let quoted = false;
+    let count = 0;
+    for (const letter of text.slice(0, 20_000)) {
+      if (letter === '"') quoted = !quoted;
+      else if (!quoted && letter === sign) count += 1;
+      else if (!quoted && letter === "\n") {
+        perLine.push(count);
+        count = 0;
+        if (perLine.length === 20) break;
+      }
+    }
+    if (perLine.length < 20 && count) perLine.push(count);
+    const first = perLine[0] ?? 0;
+    return first ? first * (perLine.filter((each) => each === first).length / perLine.length) : 0;
+  });
+  const best = Math.max(...counts);
+  return best > 0 ? separators[counts.indexOf(best)] : ",";
+}
+
+/** `open` is the line of a quotation mark that never ends, counted from 1, or 0. */
+export function parseTable(source: string): { cells: string[][]; open: number } {
+  const text = source.replace(/^\uFEFF/, "");
+  const separator = separatorOf(text);
+  const cells: string[][] = [];
+  let row: string[] = [];
+  let cell = "";
+  let quoted = false;
+  let line = 1;
+  let opened = 0;
+  const endCell = () => {
+    row.push(cell);
+    cell = "";
+  };
+  const endRow = () => {
+    endCell();
+    if (row.some((each) => each.trim())) cells.push(row);
+    row = [];
+  };
+  for (let at = 0; at < text.length; at += 1) {
+    const letter = text[at];
+    if (letter === "\n") line += 1;
+    if (quoted) {
+      if (letter !== '"') cell += letter;
+      else if (text[at + 1] === '"') {
+        cell += '"';
+        at += 1;
+      } else quoted = false;
+    } else if (letter === '"' && !cell.trim()) {
+      cell = "";
+      quoted = true;
+      opened = line;
+    } else if (letter === separator) endCell();
+    else if (letter === "\n") endRow();
+    else if (letter !== "\r" || text[at + 1] !== "\n") cell += letter === "\r" ? " " : letter;
+  }
+  endRow();
+  return { cells, open: quoted ? opened : 0 };
+}
+
+const looksLikeData = (cell: string) => /^(?:https?:\/\/|www\.|\+?\d[\d\s().-]{4,}$|[^\s@]+@[^\s@]+\.)/i.test(cell.trim());
+
+/** A, B … Z, AA, as spreadsheets name their columns. */
+export function letterOf(at: number): string {
+  let name = "";
+  for (let rest = at + 1; rest > 0; rest = Math.floor((rest - 1) / 26)) name = String.fromCharCode(65 + ((rest - 1) % 26)) + name;
+  return name;
+}
+
+/** Takes the first row as headings unless it looks like data itself, and makes every row equally long. The apostrophe of `safeCell` goes again. */
+export function tableOf(cells: readonly (readonly string[])[]): Table {
+  const filled = cells.filter((row) => row.some((cell) => cell.trim()));
+  if (!filled.length) return { head: [], rows: [] };
+  const width = filled.reduce((most, row) => Math.max(most, row.length), 0);
+  const even = filled.map((row) => Array.from({ length: width }, (_, at) => (row[at] ?? "").trim().replace(/^'(?=[=+\-@])/, "")));
+  const named = !even[0].some(looksLikeData) && even[0].some(Boolean) && (even.length > 1 || /phone|number|tel|mobile|whatsapp/i.test(even[0].join(" ")));
+  const names = new Map<string, number>();
+  // Two columns with the same name could not be told apart in a message.
+  const head = (named ? even[0].map((name, at) => name || letterOf(at)) : Array.from({ length: width }, (_, at) => letterOf(at))).map((name) => {
+    const count = (names.get(name.toLowerCase()) ?? 0) + 1;
+    names.set(name.toLowerCase(), count);
+    return count > 1 ? `${name} ${count}` : name;
+  });
+  return { head, rows: named ? even.slice(1) : even };
+}
 
 /**
- * Prevent CSV/formula injection when the file is opened in Excel/Sheets:
- * cells starting with = + - @ (or tab/CR) are prefixed with a single quote.
- * Phone numbers starting with "+" are kept readable by quoting rather than altering
- * only when they are purely numeric.
+ * A cell that starts with = + - or @ is a formula for a spreadsheet, whoever wrote it. An apostrophe
+ * in front makes it text again. A phone number may keep its plus: digits calculate nothing.
  */
-export function safeCell(value: unknown): string {
-  const s = value == null ? "" : String(value);
-  if (/^\+[\d\s()-]+$/.test(s)) return s; // "+44 20 ..." is a phone number, not a formula
-  if (/^[=+\-@\t\r]/.test(s)) return `'${s}`;
-  return s;
+export function safeCell(value: string | number): string {
+  const text = String(value);
+  if (/^\+[\d\s()-]+$/.test(text)) return text;
+  return /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
 }
 
-export function toCsv(headers: string[], rows: unknown[][]): string {
-  // BOM so Excel opens UTF-8 (emoji, accents) correctly.
-  return (
-    "﻿" +
-    Papa.unparse(
-      { fields: headers, data: rows.map((r) => r.map(safeCell)) },
-      { quotes: true, newline: "\r\n" },
-    )
-  );
-}
-
-export type CsvParseResult = {
-  headers: string[];
-  rows: Record<string, string>[];
-  errors: Papa.ParseError[];
-};
-
-export function parseCsv(text: string): CsvParseResult {
-  const result = Papa.parse<Record<string, string>>(text.replace(/^﻿/, ""), {
-    header: true,
-    skipEmptyLines: "greedy",
-    transformHeader: (h) => h.trim(),
-  });
-  return {
-    headers: result.meta.fields ?? [],
-    rows: result.data,
-    // A one-column file has no delimiter to detect; that is not a problem worth a warning.
-    errors: result.errors
-      .filter((e) => e.code !== "UndetectableDelimiter")
-      .slice(0, 5),
-  };
-}
-
-export function describeCsvError(error: Papa.ParseError) {
-  const counts = error.message.match(/expected (\d+) fields but parsed (\d+)/);
-  let detail: string;
-  if (counts) {
-    detail = t("Expected {expected} fields but found {actual}.", { expected: counts[1], actual: counts[2] });
-  } else if (error.code === "MissingQuotes") {
-    detail = t("Missing closing quote.");
-  } else {
-    detail = t("Invalid quotation mark.");
-  }
-  // Papa Parse counts the header for quote errors, but not for field mismatches.
-  const row = (error.row ?? 0) + (error.type === "Quotes" ? 1 : 2);
-  return t("Row {row} — {detail}", { row, detail });
-}
-
-const ALIASES = {
-  phone: ["phone", "number", "phone number", "phone_number", "mobile", "whatsapp", "tel", "telephone", "cell"],
-  country: ["country", "country code", "country_code", "iso", "region"],
-  message: ["message", "text", "msg", "prefilled message", "body"],
-  label: ["name", "label", "contact", "customer", "title", "business"],
-} as const;
-
-export type ColumnKey = keyof typeof ALIASES;
-
-/** Guess which CSV column maps to which field. */
-export function guessColumns(headers: string[]): Partial<Record<ColumnKey, string>> {
-  const map: Partial<Record<ColumnKey, string>> = {};
-  const lower = headers.map((h) => h.toLowerCase());
-  (Object.keys(ALIASES) as ColumnKey[]).forEach((key) => {
-    const idx = lower.findIndex((h) => (ALIASES[key] as readonly string[]).includes(h));
-    if (idx !== -1) map[key] = headers[idx];
-  });
-  return map;
-}
-
-export function sampleCsv() {
-  return Papa.unparse([
-    ["name", "phone", "country", "message"],
-    [t("Downtown Store"), "+1 415 555 2671", "US", t("Hi! I'd like to ask about today's opening hours.")],
-    [t("Order desk"), "020 7946 0958", "GB", t("Hello, I have a question about my order")],
-    [t("Clínica Sol"), "55 1234 5678", "MX", ""],
-    [t("Studio Café"), "+33 1 23 45 67 89", "", ""],
-  ], { newline: "\n" }) + "\n";
+/** With a mark at the start that tells spreadsheets about UTF-8, so that é and 👋 survive. */
+export function toCsv(head: readonly string[], rows: readonly (readonly (string | number)[])[]): string {
+  return `\uFEFF${[head, ...rows].map((row) => row.map((cell) => `"${safeCell(cell).replaceAll('"', '""')}"`).join(",")).join("\r\n")}\r\n`;
 }

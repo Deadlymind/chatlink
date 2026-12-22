@@ -1,0 +1,21 @@
+.look {
+  display: grid;
+  gap: 20px;
+}
+.doubts {
+  display: grid;
+  gap: 6px;
+}
+.doubts li {
+  display: flex;
+  gap: 8px;
+  color: var(--warn);
+  font-size: 15px;
+  line-height: 1.4;
+}
+.doubts svg {
+  flex: none;
+}
+.doubts .doubt-note {
+  color: var(--soft);
+}

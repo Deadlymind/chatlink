@@ -1,0 +1,67 @@
+.lines-stage {
+  display: grid;
+  gap: 34px;
+  min-width: 0;
+}
+.lines-find {
+  display: grid;
+  gap: 14px;
+}
+.lines-stage section > h2 {
+  margin-bottom: 14px;
+  font-size: 27px;
+}
+.lines-stage section > ul {
+  columns: 2 300px;
+  column-gap: 24px;
+}
+.lines-stage li {
+  display: grid;
+  justify-items: end;
+  padding-bottom: 30px;
+  break-inside: avoid;
+}
+.lines-stage h3 {
+  justify-self: start;
+  margin-bottom: 6px;
+  font-size: 17px;
+  letter-spacing: 0;
+}
+.lines-stage li .bubble {
+  --r: 24px;
+  --tail: 16px;
+  width: 100%;
+  padding: 14px 20px;
+  background: var(--yellow);
+  color: var(--on-yellow);
+  white-space: pre-line;
+}
+.line-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 26px 0 0;
+}
+[dir="rtl"] .line-actions {
+  padding: 8px 0 0 26px;
+}
+.line-actions [aria-pressed="true"] {
+  border-color: var(--green);
+  background: var(--green);
+  color: var(--on-green);
+}
+.lines-none {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+}
+.lines-desk .desk-stage {
+  position: static;
+}
+@media (min-width: 821px) {
+  .lines-desk .desk-controls {
+    position: sticky;
+    top: 16px;
+    align-self: start;
+  }
+}

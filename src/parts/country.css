@@ -1,0 +1,86 @@
+.country {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 12px;
+  border-radius: 24px;
+  background: var(--ground);
+  color: var(--ink);
+  font-weight: 800;
+  white-space: nowrap;
+}
+.country:hover {
+  background: var(--ground-2);
+}
+.flag {
+  flex: none;
+  width: 27px;
+  height: 18px;
+  object-fit: cover;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.14);
+}
+.country-pop {
+  display: none;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 10px;
+  overflow: hidden;
+}
+.country-pop:popover-open {
+  display: grid;
+}
+.find {
+  position: relative;
+}
+.find svg {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 14px;
+  margin: auto;
+  pointer-events: none;
+}
+.find input {
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 14px;
+  padding-inline-start: 44px;
+  border: 2px solid var(--edge-line);
+  border-radius: 24px;
+  background: var(--field);
+}
+.find input:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 0;
+}
+.countries {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.countries p {
+  padding: 10px 10px 4px;
+  color: var(--soft);
+  font-size: 15px;
+}
+.countries [role="option"] {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: 14px;
+  cursor: pointer;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 44px;
+}
+.countries [role="option"] > span:first-of-type {
+  flex: 1;
+  min-width: 0;
+}
+.countries [role="option"]:is(.active, :hover) {
+  background: var(--ground);
+}
+.countries [aria-selected="true"] {
+  font-weight: 800;
+}

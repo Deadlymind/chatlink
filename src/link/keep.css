@@ -1,0 +1,57 @@
+.keep {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+}
+.keep .field {
+  flex: 1 1 150px;
+}
+.keep .field:first-child {
+  flex-grow: 1.6;
+}
+.keep .btn {
+  flex: 1 0 auto;
+}
+.recent {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.recent ul {
+  width: 100%;
+}
+.recent li {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 56px;
+  border-top: 2px solid var(--line);
+}
+.recent li:first-child {
+  border-top: 0;
+}
+.recent li > div {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  margin-inline-end: 8px;
+}
+.recent li > div > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.recent li span {
+  color: var(--soft);
+  font-size: 15px;
+}
+@container (max-width: 520px) {
+  .recent li {
+    flex-wrap: wrap;
+    padding-block: 8px;
+  }
+  .recent li > div {
+    flex-basis: 100%;
+  }
+}

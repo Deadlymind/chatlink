@@ -1,0 +1,142 @@
+.desk {
+  display: grid;
+  grid-template: "head head head" auto "controls stage side" auto / minmax(330px, 390px) minmax(0, 1fr) minmax(290px, 340px);
+  gap: 18px clamp(20px, 2.2vw, 36px);
+  max-width: 1720px;
+  margin: 0 auto;
+  padding: 8px var(--edge) 72px;
+}
+.desk-head {
+  grid-area: head;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px 24px;
+  min-width: 0;
+}
+.desk-head h1 {
+  font-size: clamp(34px, 3.9vw, 58px);
+  letter-spacing: -0.03em;
+}
+.desk-head p {
+  max-width: 52em;
+  margin-top: 4px;
+  color: var(--soft);
+}
+.desk-controls {
+  grid-area: controls;
+  display: grid;
+  align-content: start;
+  gap: 24px;
+  min-width: 0;
+}
+.desk-stage {
+  grid-area: stage;
+  position: sticky;
+  top: 16px;
+  align-self: start;
+  min-width: 0;
+}
+.desk-side {
+  grid-area: side;
+  position: sticky;
+  top: 16px;
+  align-self: start;
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.desk-main .btn {
+  width: 100%;
+  min-height: 60px;
+  border-radius: 30px;
+  font-size: 20px;
+}
+.desk-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.desk-more > .btn {
+  flex: 1 1 auto;
+}
+.desk-phone {
+  padding-top: 10px;
+}
+.desk-bar {
+  display: none;
+}
+
+/* What is being made stands on a deeper mint, like a thing on a table. */
+.stage {
+  display: grid;
+  place-items: center;
+  min-height: min(680px, calc(100dvh - 200px));
+  padding: clamp(18px, 2.6vw, 44px);
+  border-radius: 32px;
+  background: var(--ground-2);
+}
+
+/* A group of controls on a white sheet, with its name on top. */
+.panel {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+  padding: 18px 20px 20px;
+  border-radius: 26px;
+  background: var(--paper);
+}
+.panel > h2 {
+  font-size: 21px;
+  letter-spacing: -0.015em;
+}
+
+@media (max-width: 1180px) {
+  .desk {
+    grid-template: "head head" auto "controls stage" auto "controls side" 1fr / minmax(300px, 380px) minmax(0, 1fr);
+  }
+  .desk-stage,
+  .desk-side {
+    position: static;
+  }
+  .stage {
+    min-height: 460px;
+  }
+}
+@media (max-width: 820px) {
+  .desk {
+    grid-template: "head" auto "stage" auto "controls" auto "side" auto "bar" auto / minmax(0, 1fr);
+    padding-bottom: 0;
+  }
+  .desk-head {
+    align-items: start;
+  }
+  .stage {
+    min-height: 0;
+    border-radius: 24px;
+  }
+  .desk-main,
+  .desk-phone {
+    display: none;
+  }
+  .desk-bar {
+    grid-area: bar;
+    position: sticky;
+    z-index: 20;
+    bottom: 0;
+    display: flex;
+    gap: 10px;
+    margin: 8px calc(-1 * var(--edge)) 0;
+    padding: 10px var(--edge) calc(10px + env(safe-area-inset-bottom));
+    border-top: 2px solid var(--line);
+    background: var(--ground);
+  }
+  .desk-bar .btn {
+    min-height: 54px;
+    border-radius: 27px;
+    font-size: 18px;
+  }
+  .desk-bar .go {
+    flex: 1;
+  }
+}

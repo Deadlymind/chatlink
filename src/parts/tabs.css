@@ -1,0 +1,26 @@
+.tabs {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.tabs > [role="tablist"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.tabs [role="tab"] {
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 22px;
+}
+.tabs [role="tab"]:hover {
+  background: var(--ground);
+}
+.tabs [role="tab"][aria-selected="true"] {
+  background: var(--ink);
+  color: var(--ground);
+  font-weight: 800;
+}
+.tabs > [role="tabpanel"] {
+  min-width: 0;
+}

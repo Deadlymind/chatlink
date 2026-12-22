@@ -1,22 +1,15 @@
 import { t } from "@/i18n";
 
-export type TemplateCategory =
-  | "customer-service"
-  | "ecommerce"
-  | "order"
-  | "appointment"
-  | "sales"
-  | "general";
-
-export type MessageTemplate = {
+/** Opening lines: what customers write to a business by tapping a link, or a business to one customer. */
+export type Category = "customer-service" | "ecommerce" | "order" | "appointment" | "sales" | "general";
+export type Template = {
   id: string;
-  category: TemplateCategory;
+  category: Category;
   title: string;
-  /** Use {placeholders}; they're filled in the template editor. */
+  /** {Names in braces} are gaps to fill. */
   body: string;
 };
-
-export const CATEGORY_LABELS: Record<TemplateCategory, string> = {
+export const categories: Record<Category, string> = {
   "customer-service": "Customer service",
   ecommerce: "E-commerce inquiry",
   order: "Order confirmation",
@@ -25,11 +18,7 @@ export const CATEGORY_LABELS: Record<TemplateCategory, string> = {
   general: "General",
 };
 
-/**
- * These are messages a *customer* sends to a business by tapping a link,
- * or a business sends to one customer manually. They are not for bulk or automated sending.
- */
-export const TEMPLATES: MessageTemplate[] = [
+export const templates: readonly Template[] = [
   // Customer service
   { id: "cs-help", category: "customer-service", title: "General help", body: "Hi {business}! I need some help with {topic}." },
   { id: "cs-hours", category: "customer-service", title: "Opening hours", body: "Hello, what are your opening hours this week?" },
@@ -68,61 +57,38 @@ export const TEMPLATES: MessageTemplate[] = [
   { id: "ge-qr", category: "general", title: "From a QR code", body: "Hi! I scanned your QR code at {location}." },
 ];
 
-// Only a known template ID opts an untouched draft into live translation.
-// An edit clears the ID, even if the user happens to enter the original text.
-export type MessageDraft = { message: string; templateId?: string };
+/** What stands in the bubble before anybody has written something. */
+export const sample: Template = { id: "sample", category: "general", title: "Example", body: "Hi, can you keep a rye loaf for me until five?" };
+export const templateOf = (id: string | null | undefined): Template | undefined => (id === sample.id ? sample : templates.find((one) => one.id === id));
 
-export function templateBody(template: MessageTemplate): string {
-  // Translate by line so that blank lines and the order form layout survive.
-  return template.body.split("\n").map((line) => line ? t(line) : "").join("\n");
+/** A text in the language of the page, line by line, so that lists and blank lines survive. */
+export const inLanguage = (text: string): string =>
+  text
+    .split("\n")
+    .map((line) => (line ? t(line) : ""))
+    .join("\n");
+
+/**
+ * A message somebody works on. Untouched lines of the app keep following the language of the page.
+ * While gaps are being filled, `base` is the text with its gaps and `fills` what goes into them.
+ */
+export type Words = { text: string; template?: string; base?: string; fills?: Record<string, string> };
+
+export function wordsOf(words: Words): string {
+  const template = templateOf(words.template);
+  return template ? inLanguage(template.body) : words.text;
 }
 
-export function draftMessage(draft: MessageDraft): string {
-  const template = draft.templateId && TEMPLATES.find((entry) => entry.id === draft.templateId);
-  return template ? templateBody(template) : draft.message;
-}
+const gaps = /\{([\p{L}\p{N}_ -]{1,40})\}/gu;
+export const gapsIn = (text: string): string[] => [...new Set([...text.matchAll(gaps)].map(([, name]) => name))];
+/** Fills gaps. The ones without a value stay, so that nobody sends them by mistake without seeing it. */
+export const fillGaps = (text: string, fills: Readonly<Record<string, string>>): string => text.replace(gaps, (whole, name: string) => (Object.hasOwn(fills, name) && fills[name].trim() ? fills[name].trim() : whole));
+/** "order_id" as a label: "Order id". */
+export const gapName = (name: string): string => name.replace(/_/g, " ").replace(/^\p{L}/u, (letter) => letter.toUpperCase());
 
-export type DemoDraft = MessageDraft & { edited?: Record<string, boolean> };
-
-// Leave the seed values in storage so locale changes don't rewrite the form.
-// Older saved drafts have no edit flags, so also compare against the seed.
-export function demoField<T extends DemoDraft, K extends keyof T & string>(draft: T, seed: T, key: K) {
-  const value = draft[key];
-  if (draft.edited?.[key] || value !== seed[key] || typeof value !== "string") return value;
-  return value.split("\n").map((line) => line ? t(line) : "").join("\n");
-}
-
-export function editDemo<T extends DemoDraft>(draft: T, patch: Partial<T>): T {
-  const edited = { ...draft.edited };
-  for (const key of Object.keys(patch)) edited[key] = true;
-  return { ...draft, ...patch, edited };
-}
-
-export function localizedTemplates() {
-  return TEMPLATES.map((template) => ({
-    ...template,
-    title: t(template.title),
-    body: templateBody(template),
-    keywords: [template.title, template.body, CATEGORY_LABELS[template.category], t(CATEGORY_LABELS[template.category])],
-  }));
-}
-
-const PLACEHOLDER = /\{([a-z0-9_]+)\}/gi;
-
-export function templateVariables(body: string): string[] {
-  const vars = new Set<string>();
-  for (const match of body.matchAll(PLACEHOLDER)) vars.add(match[1]);
-  return [...vars];
-}
-
-/** Replace {vars}; unfilled placeholders are kept so the user can see what's missing. */
-export function fillTemplate(body: string, values: Record<string, string>): string {
-  return body.replace(PLACEHOLDER, (whole, key: string) => {
-    const v = Object.hasOwn(values, key) ? values[key].trim() : "";
-    return v ? v : whole;
-  });
-}
-
-export function humanizeVar(v: string) {
-  return v.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
+/** The words with one gap filled. */
+export function withFill(words: Words, name: string, value: string): Words {
+  const base = words.base ?? wordsOf(words);
+  const fills = { ...words.fills, [name]: value };
+  return { text: fillGaps(base, fills), base, fills };
 }

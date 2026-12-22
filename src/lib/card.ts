@@ -1,14 +1,14 @@
 import { locale, rtl, t } from "@/i18n";
+import { contrast } from "@/qr/colour";
+import { drawQr, type QrLook, toSvg } from "@/qr/draw";
+import { chatIcon, escapeHtml, isEmail, readableOn, safeColor, safeUrl } from "./html";
 import { buildWaLink } from "./whatsapp";
-import { CHAT_ICON_SVG, escapeHtml, readableTextOn, safeColor, safeUrl } from "./html";
-import { toSvgString } from "./qr";
 
-export type CardConfig = {
+/** A business card as one HTML file, and as an entry for the address book. */
+export type CardSettings = {
   name: string;
   title: string;
   company: string;
-  digits: string;
-  displayPhone: string;
   message: string;
   email: string;
   website: string;
@@ -18,92 +18,109 @@ export type CardConfig = {
   showQr: boolean;
   buttonText: string;
 };
+export type CardInput = CardSettings & { digits: string; displayPhone: string; look: QrLook };
 
-export const DEFAULT_CARD: CardConfig = {
-  name: "Maria Santos",
-  title: "Owner",
-  company: "Santos Bakery",
-  digits: "",
-  displayPhone: "",
-  message: "Hi Maria! I'd like to place an order.",
-  email: "",
-  website: "",
-  address: "",
-  accent: "#1fa855",
-  theme: "light",
-  showQr: true,
-  buttonText: "Message on WhatsApp",
-};
-
-function initials(name: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  // Take whole characters, so a name that starts with an emoji does not give half of one.
-  const first = (s?: string) => (s ? [...s][0] : "");
-  return (first(parts[0]) + (parts.length > 1 ? first(parts[parts.length - 1]) : "")).toUpperCase() || "?";
-}
-
-export function generateCard(cfg: CardConfig): string {
-  const accent = safeColor(cfg.accent, DEFAULT_CARD.accent);
-  const onAccent = readableTextOn(accent);
-  const dark = cfg.theme === "dark";
-  const bg = dark ? "#0b141a" : "#f0f2f5";
-  const card = dark ? "#16212a" : "#ffffff";
-  const fg = dark ? "#e9edef" : "#111b21";
-  const muted = dark ? "#8696a0" : "#54656f";
-  const border = dark ? "#26343d" : "#e5e7eb";
-  const href = cfg.digits ? buildWaLink(cfg.digits, cfg.message) : "";
-  const site = cfg.website.trim();
-  const website = site ? safeUrl(/^[a-z][a-z0-9+.-]*:\/\//i.test(site) ? site : `https://${site}`) : null;
-  const email = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(cfg.email.trim()) ? cfg.email.trim() : "";
-  const qr = cfg.showQr && href
-    ? toSvgString(href, { foreground: "#0b141a", background: "#ffffff", margin: 2, errorCorrection: "M" }, 132)
-    : null;
-  const name = cfg.name.trim() || t("Your name");
-  const subtitle = [cfg.title.trim(), cfg.company.trim()].filter(Boolean).join(" · ");
-
+export function makeCard(card: CardInput): string {
+  const accent = safeColor(card.accent, "#007a53");
+  const onAccent = readableOn(accent);
+  const dark = card.theme === "dark";
+  const [paper, ink, soft, line] = dark ? ["#13201b", "#eef6f1", "#a9c0b5", "#33473e"] : ["#ffffff", "#14231d", "#4c6158", "#d8e2dc"];
+  const ground = dark ? "#0b1512" : "#eef4f0";
+  // An accent that hardly differs from the paper would hide the button.
+  const [chat, onChat] = contrast(accent, paper) < 1.5 ? [ink, paper] : [accent, onAccent];
+  const href = card.digits ? buildWaLink(card.digits, card.message) : "";
+  const website = safeUrl(card.website);
+  const email = isEmail(card.email) ? card.email.trim() : "";
+  const qr = card.showQr && href ? drawQr(href, { ...card.look, margin: Math.max(2, card.look.margin) }) : null;
+  const name = card.name.trim() || t("Your name");
+  const roles = [card.title.trim(), card.company.trim()].filter(Boolean);
   const rows: string[] = [];
-  if (cfg.displayPhone) rows.push(`<li><span>${escapeHtml(t("Phone"))}</span><a dir="ltr" href="tel:+${escapeHtml(cfg.digits)}">${escapeHtml(cfg.displayPhone)}</a></li>`);
-  if (email) rows.push(`<li><span>${escapeHtml(t("Email"))}</span><a dir="ltr" href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a></li>`);
-  if (website) rows.push(`<li><span>${escapeHtml(t("Web"))}</span><a dir="ltr" href="${escapeHtml(website)}" target="_blank" rel="noopener noreferrer">${escapeHtml(site.replace(/^https?:\/\//i, "").replace(/\/$/, ""))}</a></li>`);
-  if (cfg.address.trim()) rows.push(`<li><span>${escapeHtml(t("Address"))}</span><p dir="auto">${escapeHtml(cfg.address.trim())}</p></li>`);
-
+  const row = (label: string, value: string) => rows.push(`      <div><dt>${escapeHtml(t(label))}</dt><dd>${value}</dd></div>`);
+  if (card.displayPhone) row("Phone", `<a dir="ltr" href="tel:+${escapeHtml(card.digits)}">${escapeHtml(card.displayPhone)}</a>`);
+  if (email) row("Email", `<a dir="ltr" href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a>`);
+  if (website) row("Web", `<a dir="ltr" href="${escapeHtml(website)}" target="_blank" rel="noopener">${escapeHtml(card.website.trim().replace(/^https?:\/\//i, "").replace(/\/$/, ""))}</a>`);
+  if (card.address.trim()) row("Address", `<span dir="auto">${escapeHtml(card.address.trim())}</span>`);
+  // Long names stay on the card: the letters shrink with the longest word and with the length.
+  const longest = Math.max(...name.split(/\s+/).map((word) => Array.from(word).length));
+  const size = Math.max(24, Math.min(46, Math.round(300 / Math.max(longest, 1) / 0.62), Math.round(1500 / Math.max(name.length, 1))));
   return `<!doctype html>
 <html lang="${escapeHtml(locale())}" dir="${rtl() ? "rtl" : "ltr"}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${escapeHtml(name)}${cfg.company.trim() ? ` – ${escapeHtml(cfg.company.trim())}` : ""}</title>
+<meta name="theme-color" content="${ground}">
+<title>${escapeHtml(name)}${card.company.trim() ? `, ${escapeHtml(card.company.trim())}` : ""}</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:${bg};color:${fg};font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-.card{overflow-wrap:anywhere;min-width:0;width:100%;max-width:360px;background:${card};border:1px solid ${border};border-radius:20px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,${dark ? ".4" : ".08"})}
-.top{height:72px;background:${accent}}
-.body{padding:0 24px 24px;text-align:center}
-.avatar{width:84px;height:84px;margin:-42px auto 12px;border-radius:50%;display:grid;place-items:center;background:${card};border:4px solid ${card};box-shadow:0 0 0 2px ${accent};font-size:28px;font-weight:700;color:${accent}}
-h1{margin:0;font-size:22px;line-height:1.25}
-.sub{margin:4px 0 0;color:${muted};font-size:14px}
-.cta{display:flex;align-items:center;justify-content:center;gap:10px;margin:20px 0 4px;padding:13px 16px;border-radius:12px;background:${accent};color:${onAccent};font-weight:600;text-decoration:none}
-.cta svg{flex:none;width:20px;height:20px}
-.cta:hover{filter:brightness(1.05)}
-ul{list-style:none;margin:18px 0 0;padding:0;text-align:start;border-top:1px solid ${border}}
-li{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid ${border};font-size:14px}
-li span{flex:0 0 32%;color:${muted}}
-li a{color:${fg};text-decoration:none;word-break:break-word}
-li a:hover{text-decoration:underline}
-li p{margin:0;white-space:pre-line}
-.qr{margin-top:18px}
-.qr svg{width:132px;height:132px;border-radius:10px;border:1px solid ${border}}
-.qr small{display:block;margin-top:6px;color:${muted};font-size:12px}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:${ground};color:${ink};font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.45}
+main{width:100%;max-width:400px;overflow-wrap:anywhere}
+.name{position:relative;padding:32px 28px 30px;border-radius:28px;border-end-start-radius:0;background:${accent};color:${onAccent}}
+.name::after{content:"";position:absolute;top:calc(100% - 1px);inset-inline-start:0;width:26px;height:26px;background:inherit;clip-path:${rtl() ? "polygon(0 0,100% 0,100% 100%)" : "polygon(0 0,100% 0,0 100%)"}}
+h1{margin:0;font-size:${size}px;line-height:1.08;font-weight:800}
+.name p{margin:12px 0 0;font-size:17px}
+.name p+p{margin-top:0}
+.rest{margin-top:36px;padding:24px 28px 28px;border-radius:28px;background:${paper}}
+.chat{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:10px 20px;border-radius:26px;background:${chat};color:${onChat};font-size:17px;font-weight:700;text-decoration:none}
+.chat svg{flex:none;width:22px;height:22px}
+a:focus-visible{outline:3px solid ${ink};outline-offset:3px;border-radius:6px}
+dl{margin:20px 0 0}
+dl div{display:flex;gap:12px;padding:11px 0;border-top:1px solid ${line}}
+dl div:first-child{border-top:0}
+dt{flex:0 0 28%;color:${soft}}
+dd{margin:0;min-width:0;white-space:pre-line}
+dd a{color:inherit;text-underline-offset:3px}
+.code{margin:20px 0 0;display:flex;align-items:center;gap:18px}
+.code svg{flex:none;width:132px;height:132px;border-radius:14px${dark ? "" : `;border:1px solid ${line}`}}
+.code p{margin:0;color:${soft}}
 </style>
 </head>
 <body>
-<main class="card">
-  <div class="top"></div>
-  <div class="body">
-    <div class="avatar" aria-hidden="true">${escapeHtml(initials(name))}</div>
+<main>
+  <div class="name">
     <h1 dir="auto">${escapeHtml(name)}</h1>
-${subtitle ? `    <p class="sub" dir="auto">${escapeHtml(subtitle)}</p>\n` : ""}${href ? `    <a class="cta" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${CHAT_ICON_SVG}<span dir="auto">${escapeHtml(cfg.buttonText.trim() || t("Message on WhatsApp"))}</span></a>\n` : ""}${rows.length ? `    <ul>\n      ${rows.join("\n      ")}\n    </ul>\n` : ""}${qr ? `    <div class="qr">${qr}<small>${escapeHtml(t("Scan to start a chat"))}</small></div>\n` : ""}  </div>
+${roles.map((role) => `    <p dir="auto">${escapeHtml(role)}</p>\n`).join("")}  </div>
+  <div class="rest">
+${href ? `    <a class="chat" href="${escapeHtml(href)}" target="_blank" rel="noopener">${chatIcon}<span dir="auto">${escapeHtml(card.buttonText.trim() || t("Message on WhatsApp"))}</span></a>\n` : ""}${rows.length ? `    <dl>\n${rows.join("\n")}\n    </dl>\n` : ""}${qr ? `    <div class="code">${toSvg(qr, 132, t("QR code for the WhatsApp link")).trim()}<p>${escapeHtml(t("Scan to start a chat"))}</p></div>\n` : ""}  </div>
 </main>
 </body>
-</html>`;
+</html>
+`;
+}
+
+/** Commas, semicolons and line breaks mean something in this format. */
+const guarded = (text: string) => text.trim().replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/[,;]/g, (sign) => `\\${sign}`);
+/** Lines may not be longer than 75 bytes; the rest goes on after a space. */
+function folded(line: string): string {
+  const out: string[] = [];
+  let current = "";
+  let size = 0;
+  for (const sign of line) {
+    const bytes = new TextEncoder().encode(sign).length;
+    if (size + bytes > 74) {
+      out.push(current);
+      current = " ";
+      size = 1;
+    }
+    current += sign;
+    size += bytes;
+  }
+  return [...out, current].join("\r\n");
+}
+
+/** vCard 3.0, which old and new address books read. */
+export function makeContact(card: CardInput): string {
+  const name = card.name.trim() || card.company.trim() || t("Your name");
+  const words = name.split(/\s+/);
+  const last = words.length > 1 ? words[words.length - 1] : "";
+  const first = words.length > 1 ? words.slice(0, -1).join(" ") : name;
+  const website = safeUrl(card.website);
+  const lines = ["BEGIN:VCARD", "VERSION:3.0", `N:${guarded(last)};${guarded(first)};;;`, `FN:${guarded(name)}`];
+  if (card.company.trim()) lines.push(`ORG:${guarded(card.company)}`);
+  if (card.title.trim()) lines.push(`TITLE:${guarded(card.title)}`);
+  if (card.digits) lines.push(`TEL;TYPE=CELL:+${card.digits}`);
+  if (isEmail(card.email)) lines.push(`EMAIL:${card.email.trim()}`);
+  if (website) lines.push(`URL:${website}`);
+  if (card.address.trim()) lines.push(`ADR:;;${guarded(card.address)};;;;`);
+  if (card.digits) lines.push(`X-SOCIALPROFILE;TYPE=whatsapp:${buildWaLink(card.digits, card.message)}`);
+  return `${[...lines, "END:VCARD"].map(folded).join("\r\n")}\r\n`;
 }

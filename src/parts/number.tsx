@@ -1,0 +1,94 @@
+"use client";
+import { Check, CircleAlert } from "lucide-react";
+import { useId } from "react";
+import { t } from "@/i18n";
+import { type CountryCode, countryName } from "@/lib/countries";
+import { readLink } from "@/lib/inspect";
+import type { PhoneResult } from "@/lib/phone";
+import { exampleOf, usePhones } from "@/link/phones";
+import type { LinkView } from "@/link/work";
+import { useLocale } from "@/use-locale";
+import { CountryPicker } from "./country";
+import "./number.css";
+
+export type NumberProps = {
+  view: Pick<LinkView, "country" | "phone" | "state">;
+  value: string;
+  onWrite: (phone: string, country: CountryCode) => void;
+  onChoose: (country: CountryCode) => void;
+  /** Somebody pasted a whole link: its words come along. */
+  onLink?: (phone: string, country: CountryCode, message: string) => void;
+  id?: string;
+  label?: string;
+  onFocus?: () => void;
+  onBlur?: () => void;
+};
+
+/** Still being typed, most likely: no reason for an alarm. */
+const isShort = (phone: PhoneResult): boolean => phone.message === "This number looks too short.";
+
+/** What to say about a number while it is being typed: nothing too early, and never "valid" when it is only possible. */
+function Verdict({ view: { phone, state, country }, id }: { view: NumberProps["view"]; id: string }) {
+  const language = useLocale();
+  let text = "";
+  let tone = "";
+  if (state === "ready" && phone) {
+    tone = phone.status === "valid" ? "good" : "doubt";
+    text = phone.status === "valid" && phone.country && phone.country !== country ? t("Detected country: {country}", { country: countryName(phone.country, language) }) : t(phone.message);
+  } else if (state === "unfinished" && phone) {
+    text = t(phone.message);
+    tone = isShort(phone) ? "" : "doubt";
+  }
+  return (
+    <p id={id} className={`verdict ${tone}`} role="status" data-user-content="">
+      {tone === "good" ? <Check size={20} strokeWidth={3} aria-hidden="true" /> : tone ? <CircleAlert size={20} strokeWidth={2.25} aria-hidden="true" /> : null}
+      {text ? <span>{text}</span> : null}
+    </p>
+  );
+}
+
+/** The country, the number, and whether both fit together. */
+export function NumberField({ view, value, onWrite, onChoose, onLink, id = "number", label = "WhatsApp number", onFocus, onBlur }: NumberProps) {
+  useLocale();
+  const told = useId();
+  const phones = usePhones();
+  const { country } = view;
+  const write = (text: string) => {
+    // A number that brings its own country chooses it.
+    const read = phones?.analyzePhone(text, country);
+    onWrite(text, read && read.status === "valid" && read.country ? read.country : country);
+  };
+  return (
+    <div className="number">
+      <label htmlFor={id}>{label}</label>
+      <div className="number-row">
+        <CountryPicker value={country} onPick={onChoose} />
+        <input
+          id={id}
+          type="tel"
+          dir="ltr"
+          inputMode="tel"
+          autoComplete="tel"
+          enterKeyHint="next"
+          maxLength={60}
+          placeholder={exampleOf(country)?.national ?? t("Phone number")}
+          value={value}
+          aria-describedby={told}
+          aria-invalid={view.state === "unfinished" && view.phone && !isShort(view.phone) ? true : undefined}
+          onChange={(event) => write(event.target.value)}
+          onPaste={(event) => {
+            const text = event.clipboardData.getData("text");
+            if (!phones || !onLink || !/wa\.me|whatsapp/i.test(text)) return;
+            const link = readLink(text, country, phones.analyzePhone);
+            if (!link.phone || !link.clean) return;
+            event.preventDefault();
+            onLink(link.phone.international, link.phone.country ?? country, link.message);
+          }}
+          onFocus={onFocus}
+          onBlur={onBlur}
+        />
+        <Verdict view={view} id={told} />
+      </div>
+    </div>
+  );
+}

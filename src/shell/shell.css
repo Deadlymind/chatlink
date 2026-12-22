@@ -1,0 +1,183 @@
+.top {
+  position: relative;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 1.6vw, 28px);
+  min-height: 76px;
+  padding: 8px var(--edge);
+}
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  text-decoration: none;
+}
+.top-pages {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  min-width: 0;
+}
+.top-pages a,
+.menu a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px clamp(8px, 0.85vw, 15px);
+  border-radius: 20px;
+  font-size: 16px;
+  line-height: 1.2;
+  text-decoration: none;
+}
+.top-pages a:hover {
+  text-decoration: underline;
+}
+/* The page one is on speaks: its name stands in a small bubble. */
+.top-pages [aria-current],
+.menu [aria-current] {
+  border-end-start-radius: 0;
+  background: var(--paper);
+  font-weight: 800;
+}
+.top-pages [aria-current]::after {
+  content: "";
+  position: absolute;
+  top: calc(100% - 0.5px);
+  inset-inline-start: 0;
+  width: 10px;
+  height: 10px;
+  background: inherit;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+[dir="rtl"] .top-pages [aria-current]::after {
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+.top-tools {
+  display: flex;
+  align-items: center;
+  margin-inline-start: auto;
+}
+.top .ld-lang {
+  min-width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  font: 800 15px/1 var(--type);
+}
+.top .k-loadout {
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+}
+.theme .moon,
+.dark .theme .sun {
+  display: none;
+}
+.dark .theme .moon {
+  display: block;
+}
+.menu-btn {
+  display: none;
+}
+.menu {
+  width: min(320px, calc(100vw - 24px));
+}
+.menu nav {
+  display: grid;
+}
+.menu a {
+  min-height: 48px;
+  padding-inline: 16px;
+  font-size: 18px;
+}
+.menu [aria-current] {
+  background: var(--ground);
+}
+
+@media (max-width: 1240px) {
+  .top-pages {
+    display: none;
+  }
+  .menu-btn {
+    display: inline-grid;
+  }
+}
+@media (max-width: 480px) {
+  .top {
+    gap: 4px;
+    min-height: 64px;
+  }
+  .mark {
+    gap: 7px;
+    font-size: 21px;
+  }
+  .mark img {
+    width: 32px;
+    height: 32px;
+  }
+}
+
+.foot {
+  margin-top: auto;
+  background: var(--night);
+  color: var(--on-night);
+}
+.foot > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 40px clamp(32px, 6vw, 96px);
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 64px var(--edge) 28px;
+}
+.foot-promise {
+  flex: 1 1 340px;
+  max-width: 15em;
+  color: #ffe07a;
+  font-size: clamp(28px, 3.2vw, 46px);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+.foot nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px clamp(32px, 5vw, 80px);
+}
+.foot nav ul:first-child {
+  columns: 2;
+  column-gap: clamp(24px, 4vw, 56px);
+}
+.foot li {
+  break-inside: avoid;
+}
+.foot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: none;
+}
+.foot a:hover {
+  text-decoration: underline;
+}
+.foot :focus-visible {
+  outline-color: #ffe07a;
+}
+.foot-note {
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 12px var(--edge) 36px;
+  color: #a3cab9;
+  font-size: 15px;
+}
+.foot-note {
+  text-wrap: pretty;
+}

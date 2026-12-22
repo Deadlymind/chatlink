@@ -1,86 +1,77 @@
 "use client";
-
 import { useSyncExternalStore } from "react";
+import { edited } from "@/kit";
 
 /**
- * Tiny localStorage-backed store usable with useSyncExternalStore.
- * Server snapshot is always the fallback, so server HTML and the first client
- * render match; the stored value appears right after hydration.
+ * A value in localStorage that several parts of the page share, and several tabs. The server and the
+ * first picture in the browser see the fallback; what is stored appears right after.
  */
-export function createLocalStore<T>(key: string, fallback: T, validate?: (v: unknown) => T) {
+export function createLocalStore<T>(key: string, fallback: T, read: (stored: unknown) => T) {
   const listeners = new Set<() => void>();
-  let cachedRaw: string | null | undefined;
-  let cachedValue: T = fallback;
-  /** True after a failed write: the value then lives in memory only, until a write succeeds. */
-  let memoryOnly = false;
+  let knownText: string | null | undefined;
+  let known: T = fallback;
+  /** After a refused write (full, or a private window) the value lives in memory until one succeeds. */
+  let refused = false;
 
-  function read(): T {
-    if (memoryOnly) return cachedValue;
-    let raw: string | null = null;
+  function get(): T {
+    if (refused) return known;
+    let text: string | null = null;
     try {
-      raw = window.localStorage.getItem(key);
+      text = window.localStorage.getItem(key);
     } catch {
-      raw = null;
+      // Nothing can be stored here, so nothing is.
     }
-    if (raw === cachedRaw) return cachedValue;
-    cachedRaw = raw;
-    if (raw == null) {
-      cachedValue = fallback;
-    } else {
-      try {
-        const parsed: unknown = JSON.parse(raw);
-        cachedValue = validate ? validate(parsed) : (parsed as T);
-      } catch {
-        cachedValue = fallback;
-      }
+    if (text === knownText) return known;
+    knownText = text;
+    try {
+      known = text === null ? fallback : read(JSON.parse(text));
+    } catch {
+      known = fallback;
     }
-    return cachedValue;
+    return known;
   }
 
-  function write(next: T | ((prev: T) => T)) {
-    const value = typeof next === "function" ? (next as (prev: T) => T)(read()) : next;
+  /** False when this device did not keep it. */
+  function set(next: T | ((now: T) => T)): boolean {
+    const value = typeof next === "function" ? (next as (now: T) => T)(get()) : next;
     try {
-      window.localStorage.setItem(key, JSON.stringify(value));
-      memoryOnly = false;
+      const text = JSON.stringify(value);
+      // As it was in the beginning: then nothing needs to be kept.
+      if (text === JSON.stringify(fallback)) window.localStorage.removeItem(key);
+      else window.localStorage.setItem(key, text);
+      refused = false;
     } catch {
-      // Storage full or unavailable (private mode). Keep in memory for this session.
-      memoryOnly = true;
-      cachedRaw = undefined;
-      cachedValue = value;
+      refused = true;
+      knownText = undefined;
+      known = value;
     }
-    listeners.forEach((l) => l());
+    for (const listener of listeners) listener();
+    edited();
+    return !refused;
   }
 
-  function subscribe(listener: () => void) {
+  function listen(listener: () => void) {
     listeners.add(listener);
-    const onStorage = (e: StorageEvent) => {
-      if (e.key === key) listener();
+    const other = (event: StorageEvent) => {
+      if (event.key === key || event.key === null) listener();
     };
-    window.addEventListener("storage", onStorage);
+    window.addEventListener("storage", other);
     return () => {
       listeners.delete(listener);
-      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("storage", other);
     };
   }
 
-  function useValue(): T {
-    return useSyncExternalStore(subscribe, read, () => fallback);
+  return { get, set, use: (): T => useSyncExternalStore(listen, get, () => fallback) };
+}
+
+/** What an old version of the app stored under a key, or null. */
+export function readOld(key: string): unknown {
+  try {
+    return JSON.parse(window.localStorage.getItem(key) ?? "null");
+  } catch {
+    return null;
   }
-
-  return { read, write, subscribe, useValue };
 }
 
-/** True only after hydration on the client. */
-const noopSubscribe = () => () => {};
-export function useHydrated() {
-  return useSyncExternalStore(
-    noopSubscribe,
-    () => true,
-    () => false,
-  );
-}
-
-export function newId(): string {
-  if (typeof crypto !== "undefined" && "randomUUID" in crypto) return crypto.randomUUID();
-  return Math.random().toString(36).slice(2) + Date.now().toString(36);
-}
+export const newId = (): string => (typeof crypto.randomUUID === "function" ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36));

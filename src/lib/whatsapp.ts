@@ -1,46 +1,33 @@
+/** The address in front of every link. */
+export const address = "https://wa.me/";
+
+/** Half an emoji is left over when a text is cut in its middle. No browser can put that into a link. */
+const whole = (text: string) => (/[\ud800-\udfff]/.test(text) ? Array.from(text, (sign) => (/^[\ud800-\udfff]$/.test(sign) ? "" : sign)).join("") : text);
+
+/** One kind of line break, and no blank end. What stands inside is left as it was typed. */
+export const tidyMessage = (message: string): string => whole(message).replace(/\r\n?/g, "\n").replace(/\s+$/u, "");
+
+const percent = (sign: string) => `%${sign.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0")}`;
+
 /**
- * Build a click-to-chat link in the official wa.me format:
- *   https://wa.me/<digits>?text=<url-encoded message>
- *
- * - The number must be digits only, in international format, without "+", "00",
- *   spaces, dashes or brackets.
- * - The message is encoded with encodeURIComponent so spaces, line breaks, emoji,
- *   "&", "#", "?" and non-Latin scripts survive intact.
+ * The words as they stand in the link. encodeURIComponent leaves ' ( ) * as they are, which breaks
+ * links in Markdown and in HTML with single quotes. And a full stop or an exclamation mark at the very
+ * end is cut off by every program that turns text into links, so the last ones are written in code too.
  */
-export function buildWaLink(digits: string, message?: string): string {
-  const cleanDigits = digits.replace(/\D/g, "");
-  const base = `https://wa.me/${cleanDigits}`;
-  const text = normalizeMessage(message);
-  return text ? `${base}?text=${encodeURIComponent(text)}` : base;
+export const encodeWords = (message: string): string =>
+  encodeURIComponent(tidyMessage(message))
+    .replace(/['()*]/g, percent)
+    .replace(/[.!~_-]+$/, (end) => Array.from(end, percent).join(""));
+
+/** The three pieces a link consists of; joined they are the link. */
+export type LinkParts = { address: string; number: string; words: string };
+
+export function linkParts(digits: string, message = ""): LinkParts {
+  const words = encodeWords(message);
+  return { address, number: digits.replace(/\D/g, ""), words: words && `?text=${words}` };
 }
 
-/** Normalise line endings and trim trailing whitespace. Keeps internal spacing. */
-export function normalizeMessage(message?: string): string {
-  if (!message) return "";
-  return message.replace(/\r\n?/g, "\n").replace(/\s+$/u, "");
+export function buildWaLink(digits: string, message = ""): string {
+  const { number, words } = linkParts(digits, message);
+  return address + number + words;
 }
-
-/** Decode a wa.me / api.whatsapp.com link back into its parts (used for CSV import and checks). */
-export function parseWaLink(url: string): { digits: string; message: string } | null {
-  try {
-    const u = new URL(url);
-    if (u.hostname === "wa.me") {
-      // Short links (wa.me/message/CODE, wa.me/qr/CODE) carry a code, not a phone number.
-      if (/[a-z]/i.test(decodeURIComponent(u.pathname))) return null;
-      const digits = u.pathname.replace(/\D/g, "");
-      return { digits, message: u.searchParams.get("text") ?? "" };
-    }
-    if (u.hostname.endsWith("whatsapp.com")) {
-      return {
-        digits: (u.searchParams.get("phone") ?? "").replace(/\D/g, ""),
-        message: u.searchParams.get("text") ?? "",
-      };
-    }
-  } catch {
-    // not a URL
-  }
-  return null;
-}
-
-/** Practical length guard. Browsers handle long URLs but QR codes get dense fast. */
-export const MESSAGE_SOFT_LIMIT = 1000;

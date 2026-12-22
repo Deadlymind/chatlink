@@ -1,0 +1,26 @@
+.code {
+  position: relative;
+  padding: 10px;
+  border-radius: 34px;
+  background: #fff;
+}
+.code svg {
+  width: 100%;
+  height: auto;
+  border-radius: 24px;
+}
+.code.waits svg {
+  opacity: 0.18;
+}
+.code.waits p {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  padding: 40px;
+  color: #0d2e22;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+}

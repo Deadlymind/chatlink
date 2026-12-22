@@ -1,0 +1,68 @@
+.lines-home {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.62fr) minmax(0, 1.38fr);
+  gap: 48px clamp(32px, 6vw, 110px);
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: clamp(56px, 7vw, 110px) var(--edge);
+}
+.lines-home h2 {
+  font-size: clamp(34px, 5vw, 76px);
+  letter-spacing: -0.03em;
+}
+.lines-home > div {
+  position: sticky;
+  top: 32px;
+  align-self: start;
+}
+.lines-home > div p {
+  max-width: 26em;
+  margin: 14px 0 24px;
+  font-size: clamp(17px, 1.45vw, 21px);
+}
+.lines-home ul {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 36px 20px;
+}
+.lines-home li {
+  max-width: min(100%, 460px);
+}
+.lines-home .bubble {
+  --r: 26px;
+  --tail: 18px;
+  padding: 14px 22px;
+  background: var(--yellow);
+  color: var(--on-yellow);
+  font-size: 19px;
+  line-height: 1.4;
+  text-align: start;
+  white-space: pre-line;
+}
+.lines-home li:nth-child(4n + 1) .bubble {
+  font-size: clamp(20px, 1.9vw, 27px);
+}
+.lines-home .bubble:hover {
+  background: var(--on-yellow);
+  color: var(--yellow);
+}
+.dark .lines-home .bubble:hover {
+  background: #fff;
+  color: #0d2e22;
+}
+.gapped mark {
+  padding: 0 0.35em;
+  border-bottom: 3px solid currentColor;
+  background: none;
+  color: inherit;
+}
+@media (max-width: 860px) {
+  .lines-home {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lines-home > div {
+    position: static;
+  }
+}

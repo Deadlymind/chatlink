@@ -1,0 +1,153 @@
+.reader {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  align-items: start;
+  gap: 36px clamp(24px, 4vw, 68px);
+}
+.reader h3 {
+  font-size: clamp(22px, 2vw, 29px);
+}
+.reader-in > .bubble {
+  padding: 16px 24px 18px;
+  background: var(--reader-in, var(--paper));
+}
+.reader-in label {
+  color: var(--soft);
+  font-size: 15px;
+}
+.reader-in textarea {
+  display: block;
+  width: 100%;
+  min-height: 6.4em;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: clamp(18px, 1.6vw, 23px);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  resize: vertical;
+}
+.reader-in textarea:focus {
+  outline: 0;
+}
+.reader-in > .bubble:focus-within {
+  box-shadow: 0 0 0 4px var(--ink);
+}
+.reader-in textarea::placeholder {
+  color: var(--soft);
+  opacity: 1;
+}
+.reader-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  margin-top: 34px;
+  font-size: 15px;
+}
+.reader-tools p {
+  color: var(--soft);
+}
+
+/* The answer comes from this app, so it has the colour of this app. */
+.reader-out {
+  display: grid;
+  gap: 38px;
+  min-width: 0;
+  padding-bottom: 22px;
+}
+.reader-out > .bubble {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding: 22px 26px 24px;
+  background: #007a53;
+  color: #fff;
+}
+.reader-out :focus-visible {
+  outline-color: #ffe07a;
+}
+.reader-out ul {
+  display: grid;
+  gap: 10px;
+}
+.reader-out li {
+  display: flex;
+  gap: 10px;
+  line-height: 1.4;
+}
+.reader-out li svg {
+  flex: none;
+  margin-top: 1px;
+  color: #ffe07a;
+}
+.reader-out > .clean {
+  background: var(--ground-2);
+  color: var(--ink);
+}
+.reader-out > .clean :focus-visible {
+  outline-color: var(--ink);
+}
+.reader-out .ribbon {
+  --ribbon-height: 56px;
+  --ribbon-size: 19px;
+}
+.pieces {
+  overflow-wrap: anywhere;
+  font-size: 18px;
+  line-height: 1.75;
+  white-space: pre-wrap;
+}
+.pieces span {
+  padding: 3px 0;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.pieces span:first-child {
+  padding-inline-start: 8px;
+  border-start-start-radius: 8px;
+  border-end-start-radius: 8px;
+}
+.pieces span:last-child {
+  padding-inline-end: 8px;
+  border-start-end-radius: 8px;
+  border-end-end-radius: 8px;
+}
+.piece-address {
+  background: #0d2e22;
+  color: #fff;
+}
+.piece-number {
+  background: #fff;
+  color: #0d2e22;
+  font-weight: 800;
+}
+.piece-words {
+  background: #ffe07a;
+  color: #0d2e22;
+}
+.piece-rest {
+  background: #bfe3d2;
+  color: #0d2e22;
+  text-decoration: line-through;
+}
+.reader-country {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.reader-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+@media (max-width: 860px) {
+  .reader {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .reader-out > .bubble,
+  .reader-in > .bubble {
+    padding-inline: 18px;
+  }
+}

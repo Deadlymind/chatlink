@@ -1,0 +1,173 @@
+.customer {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  margin: 0;
+}
+.customer figcaption {
+  min-height: 24px;
+  color: var(--soft);
+  font-size: 15px;
+  text-align: center;
+  text-wrap: balance;
+}
+.handset {
+  --tail: 14px;
+  --r: 18px;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: 100%;
+  max-width: 300px;
+  height: min(520px, 68vh);
+  min-height: 380px;
+  overflow: hidden;
+  border: 9px solid #0d2e22;
+  border-radius: 40px;
+  background: #c4ead4;
+  color: #0d2e22;
+  font-size: 16px;
+  line-height: 1.35;
+}
+.dark .handset {
+  border-color: #4c7565;
+}
+.handset-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px 14px;
+  background: #0d2e22;
+  color: #e3f7ec;
+  font-weight: 800;
+}
+.handset-top svg {
+  flex: none;
+}
+[dir="rtl"] .handset-top svg,
+[dir="rtl"] .handset-field button svg {
+  transform: scaleX(-1);
+}
+.handset-top > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.face {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 17px;
+  background: #ffe07a;
+  color: #0d2e22;
+  font-size: 14px;
+}
+.handset-chat {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 24px;
+  min-height: 0;
+  padding: 14px 12px 24px;
+  overflow: hidden auto;
+}
+.handset .said {
+  max-width: 88%;
+  padding: 10px 14px;
+  overflow-wrap: anywhere;
+}
+.handset .you {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  align-self: flex-end;
+  background: #ffe07a;
+}
+.handset .you svg {
+  flex: none;
+}
+.handset .them {
+  align-self: flex-start;
+  background: #fff;
+}
+.typing {
+  display: flex;
+  gap: 5px;
+  padding: 14px 16px;
+}
+.typing i {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: #3b5d4f;
+}
+.handset-field {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 10px;
+}
+.handset-field .chat-text {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  max-height: 190px;
+  padding: 10px 14px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  border-radius: 22px;
+  background: #fff;
+}
+.handset-field .chat-text:focus-visible {
+  outline: 3px solid #0d2e22;
+  outline-offset: -3px;
+}
+.handset-field button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  background: #007a53;
+  color: #fff;
+}
+.handset-field button:hover {
+  background: #0d2e22;
+}
+.handset-field button:focus-visible {
+  outline: 3px solid #0d2e22;
+  outline-offset: 2px;
+}
+.handset-field button:disabled {
+  background: #5e8a78;
+  color: #fff;
+  cursor: default;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .handset .said {
+    animation: said 0.2s ease-out;
+  }
+  .typing i {
+    animation: typing 0.9s infinite ease-in-out;
+  }
+  .typing i:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+  .typing i:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+  @keyframes said {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+  @keyframes typing {
+    50% {
+      transform: translateY(-4px);
+    }
+  }
+}

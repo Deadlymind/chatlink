@@ -1,0 +1,216 @@
+.hero {
+  display: grid;
+  grid-template: "write side" auto "link link" auto "keep keep" auto / minmax(0, 1fr) clamp(350px, 31vw, 470px);
+  gap: 26px clamp(28px, 3.9vw, 60px);
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 12px var(--edge) 72px;
+}
+.hero-write {
+  grid-area: write;
+  display: grid;
+  align-content: start;
+  min-width: 0;
+}
+.hero h1 {
+  font-size: clamp(44px, 6.6vw, 104px);
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+}
+.hero .lead {
+  max-width: 44em;
+  margin: 6px 0 20px;
+  font-size: clamp(17px, 1.45vw, 21px);
+  line-height: 1.4;
+}
+.hero .number-bubble {
+  --number-size: clamp(22px, 2.3vw, 32px);
+  justify-self: start;
+  width: min(100%, 660px);
+  padding: 12px 24px 12px;
+  background: var(--paper);
+}
+.hero .words-bubble {
+  --words-size: clamp(27px, 3.05vw, 46px);
+  margin-top: 34px;
+  padding: 16px 28px 16px;
+  background: #ffe07a;
+  color: #0d2e22;
+}
+.hero .words-bubble .editor > div {
+  min-height: 2.52em;
+}
+.hero .words-bubble .count {
+  margin-inline-start: 0;
+}
+.hero .words-bubble .send {
+  margin-inline-start: auto;
+}
+.hero .words-bubble .undo {
+  margin-inline: -8px;
+}
+
+/* The bubble a piece of the link belongs to gets its outline, tail included. */
+.bubble.lit {
+  box-shadow: 0 0 0 4px var(--ink);
+}
+.bubble.lit::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 100%;
+  width: calc(var(--tail) + 13.7px);
+  height: calc(var(--tail) + 13.7px);
+  background: var(--ink);
+}
+.hero {
+  isolation: isolate;
+}
+.bubble.them.lit::before {
+  inset-inline-start: -4px;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+.bubble.you.lit::before {
+  inset-inline-end: -4px;
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+[dir="rtl"] .bubble.them.lit::before {
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+[dir="rtl"] .bubble.you.lit::before {
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+.hero-side {
+  grid-area: side;
+  align-self: end;
+  min-width: 0;
+}
+.hero-side .tabs [role="tab"]:hover {
+  background: var(--ground-2);
+}
+.hero-side .tabs [role="tab"][aria-selected="true"] {
+  background: var(--ink);
+}
+.code-panel {
+  display: grid;
+  gap: 14px;
+}
+.code-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.code-actions .btn {
+  flex: 1 1 auto;
+}
+.hero-look {
+  display: grid;
+  gap: 16px;
+}
+
+.hero-link {
+  grid-area: link;
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  min-width: 0;
+}
+.hero-link .ribbon-row {
+  flex: 1;
+}
+.link-actions {
+  display: flex;
+  gap: 10px;
+}
+.link-actions .see {
+  display: none;
+}
+
+.hero-keep {
+  grid-area: keep;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: 16px clamp(28px, 3.9vw, 60px);
+  padding-top: 18px;
+}
+.hero-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  padding-top: 30px;
+}
+.hero-keep > .hint {
+  padding-top: 34px;
+}
+.recent {
+  container-type: inline-size;
+}
+
+@media (max-width: 1100px) {
+  .hero-keep {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hero-more,
+  .hero-keep > .hint {
+    padding-top: 0;
+  }
+}
+@media (max-width: 940px) {
+  .hero {
+    grid-template: "write" auto "link" auto "side" auto "keep" auto "bar" 76px / minmax(0, 1fr);
+    gap: 20px;
+    padding-bottom: 0;
+  }
+  .hero-link {
+    display: contents;
+  }
+  .hero-link .ribbon-row {
+    grid-area: link;
+  }
+  .hero h1 {
+    font-size: clamp(40px, 11.6vw, 84px);
+  }
+  .hero .lead {
+    margin: 4px 0 16px;
+  }
+  .hero .number-bubble,
+  .hero .words-bubble {
+    padding-inline: 18px;
+  }
+  .hero .words-bubble {
+    margin-top: 30px;
+  }
+  .hero-side {
+    align-self: start;
+    width: 100%;
+    max-width: 520px;
+  }
+  /* The answer stays within reach of the thumb as long as the tool is on the screen. */
+  .link-actions {
+    position: sticky;
+    z-index: 20;
+    bottom: 0;
+    grid-row: 1 / -1;
+    grid-column: 1;
+    align-self: end;
+    margin-inline: calc(-1 * var(--edge));
+    padding: 10px var(--edge) calc(10px + env(safe-area-inset-bottom));
+    background: var(--ground);
+    border-top: 2px solid var(--line);
+  }
+  :root:has(.bar) {
+    --k-toast-bottom: 92px;
+  }
+  .link-actions .btn {
+    flex: 1;
+    min-height: 56px;
+    padding: 8px 16px;
+    font-size: 19px;
+  }
+  .link-actions .see {
+    display: inline-flex;
+  }
+}

@@ -1,0 +1,119 @@
+"use client";
+import { Copy, CopyPlus, ExternalLink, Pencil, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { t } from "@/i18n";
+import { copy, toast, useCommands } from "@/kit";
+import { duplicateLink, foldersOf, putBack, removeLinks, type SavedLink, saveLink, useSavedLinks } from "@/lib/links";
+import { plainWords } from "@/lib/format";
+import { useLocale } from "@/use-locale";
+import { isReal, type LinkView, useWork, workOf } from "./work";
+import "./keep.css";
+
+const full = () => toast.error(t("My links is full (500 links). Delete some links first."));
+
+/** Gives the link a name and keeps it on this device. */
+export function KeepLink({ view }: { view: LinkView }) {
+  useLocale();
+  const { work, change } = useWork();
+  const links = useSavedLinks();
+  const saved = links.find(({ id }) => id === work.editing);
+  const same = !!saved && saved.digits === view.digits && saved.message === view.message && saved.label === work.label.trim() && (saved.folder ?? "") === work.folder.trim();
+  const keep = (asNew: boolean) => {
+    if (!isReal(view)) return;
+    const { phone, digits, message, url, typed, country } = view;
+    const kept = saveLink({ label: work.label.trim(), folder: work.folder.trim(), country: phone?.country ?? country, phoneInput: typed, digits, message, url }, asNew ? null : saved?.id);
+    if (!kept) {
+      full();
+      return;
+    }
+    change("keep", { editing: kept.id });
+    toast.success(saved && !asNew ? t("Link updated") : t("Link saved on this device"), { id: "kept" });
+  };
+  useCommands([{ id: "keep", title: saved ? "Save changes" : "Save link", group: "Link", run: () => keep(false), also: "my links store remember", when: !same }]);
+  return (
+    <form
+      className="keep"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!same) keep(false);
+      }}
+    >
+      <div className="field">
+        <label htmlFor="link-name">Name</label>
+        <input id="link-name" type="text" dir="auto" autoComplete="off" maxLength={80} placeholder={t("Door sticker")} value={work.label} onChange={(event) => change("keep", { label: event.target.value }, "label")} />
+      </div>
+      <div className="field">
+        <label htmlFor="link-folder">Folder</label>
+        <input id="link-folder" type="text" dir="auto" autoComplete="off" maxLength={40} list="folders" placeholder={t("None")} value={work.folder} onChange={(event) => change("keep", { folder: event.target.value }, "folder")} />
+        <datalist id="folders">
+          {foldersOf(links).map((folder) => (
+            <option key={folder} value={folder} />
+          ))}
+        </datalist>
+      </div>
+      <button type="submit" className="btn paper" aria-disabled={same}>
+        {same ? "Saved" : saved ? "Save changes" : "Save link"}
+      </button>
+      {saved ? (
+        <button type="button" className="link-btn" onClick={() => keep(true)}>
+          Save as new
+        </button>
+      ) : null}
+    </form>
+  );
+}
+
+/** What can be done with one saved link, wherever it is listed. */
+export function useLinkActions() {
+  const { change } = useWork();
+  return {
+    open: (link: SavedLink) => change("keep", workOf(link)),
+    twin: (link: SavedLink) => (duplicateLink(link.id) ? toast.success(t("Link duplicated"), { id: "kept" }) : full()),
+    remove: (link: SavedLink) => {
+      const removed = removeLinks(new Set([link.id]));
+      toast(t("Link deleted"), { id: "removed", action: { label: t("Undo"), onClick: () => putBack(removed) } });
+    },
+  };
+}
+
+export const linkTitle = (link: SavedLink): string => link.label || `+${link.digits}`;
+
+/** The five links saved last, with everything one does with them in passing. */
+export function RecentLinks() {
+  useLocale();
+  const links = useSavedLinks();
+  const actions = useLinkActions();
+  if (!links.length) return <p className="hint">Links you save appear here. They're stored only in this browser.</p>;
+  return (
+    <div className="recent">
+      <ul>
+        {links.slice(0, 5).map((link) => (
+          <li key={link.id}>
+            <div data-user-content="">
+              <strong dir="auto">{linkTitle(link)}</strong>
+              <span dir="auto">{plainWords(link.message).replace(/\n+/g, " ")}</span>
+            </div>
+            <button type="button" className="icon-btn" aria-label={t("Edit {label}", { label: linkTitle(link) })} title={t("Edit")} onClick={() => actions.open(link)}>
+              <Pencil size={20} strokeWidth={2.25} aria-hidden="true" />
+            </button>
+            <button type="button" className="icon-btn" aria-label={t("Copy the link of {label}", { label: linkTitle(link) })} title={t("Copy link")} onClick={() => void copy(link.url, t("Link copied"))}>
+              <Copy size={20} strokeWidth={2.25} aria-hidden="true" />
+            </button>
+            <button type="button" className="icon-btn" aria-label={t("Duplicate {label}", { label: linkTitle(link) })} title={t("Duplicate")} onClick={() => actions.twin(link)}>
+              <CopyPlus size={20} strokeWidth={2.25} aria-hidden="true" />
+            </button>
+            <a className="icon-btn" href={link.url} target="_blank" rel="noopener noreferrer" aria-label={t("Open the chat of {label}", { label: linkTitle(link) })} title={t("Open chat")}>
+              <ExternalLink size={20} strokeWidth={2.25} aria-hidden="true" />
+            </a>
+            <button type="button" className="icon-btn" aria-label={t("Delete {label}", { label: linkTitle(link) })} title={t("Delete")} onClick={() => actions.remove(link)}>
+              <Trash2 size={20} strokeWidth={2.25} aria-hidden="true" />
+            </button>
+          </li>
+        ))}
+      </ul>
+      <Link className="link-btn" href="/links/">
+        {t("View all ({count})", { count: links.length })}
+      </Link>
+    </div>
+  );
+}

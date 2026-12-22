@@ -1,177 +1,318 @@
-@import "tailwindcss";
-@import "tw-animate-css";
-@import "shadcn/tailwind.css";
-
-@custom-variant dark (&:is(.dark *));
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --font-heading: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
-  --color-brand: var(--brand);
-  --color-brand-soft: var(--brand-soft);
-  --color-warning: var(--warning);
-  --color-chat-bg: var(--chat-bg);
-  --color-chat-out: var(--chat-out);
-  --color-chat-in: var(--chat-in);
-  --color-chat-header: var(--chat-header);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
-}
+/*
+  A conversation. Mint ground, forest ink, and two kinds of bubbles: white ones and yellow ones. What stands
+  on yellow stays yellow at night. Everything is flat: no shadows, no gradients, one straight tail.
+*/
+@layer base;
 
 :root {
-  --background: oklch(0.985 0.004 160);
-  --foreground: oklch(0.2 0.02 230);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.2 0.02 230);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.2 0.02 230);
-  --primary: oklch(0.56 0.15 152);
-  --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.955 0.012 160);
-  --secondary-foreground: oklch(0.25 0.03 200);
-  --muted: oklch(0.955 0.008 180);
-  --muted-foreground: oklch(0.48 0.02 230);
-  --accent: oklch(0.95 0.03 155);
-  --accent-foreground: oklch(0.3 0.08 155);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.91 0.01 180);
-  --input: oklch(0.89 0.012 180);
-  --ring: oklch(0.62 0.14 152);
-  --radius: 0.7rem;
-  --brand: oklch(0.56 0.15 152);
-  --brand-soft: oklch(0.94 0.05 155);
-  --warning: oklch(0.7 0.15 70);
-  --chat-bg: oklch(0.93 0.02 85);
-  --chat-out: oklch(0.93 0.07 140);
-  --chat-in: oklch(1 0 0);
-  --chat-header: oklch(0.45 0.09 175);
-}
+  --ground: #d8f3e3;
+  --ground-2: #c4ead4;
+  --paper: #ffffff;
+  --field: #ffffff;
+  --yellow: #ffe07a;
+  --yellow-2: #f7d153;
+  --on-yellow: #0d2e22;
+  --ink: #0d2e22;
+  --soft: #3b5d4f;
+  --line: #a4d2ba;
+  --edge-line: #5e8a78;
+  --green: #007a53;
+  --green-2: #005f40;
+  --on-green: #ffffff;
+  --fault: #a81f17;
+  --warn: #704500;
+  --night: #0d2e22;
+  --on-night: #e3f7ec;
 
+  /* "Loadout Script" only has letters that the round typeface lacks: Arabic, Devanagari and Bengali. */
+  --type: "Loadout Script", var(--font-rounded), ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  --edge: clamp(16px, 3.9vw, 56px);
+
+  --k-paper: var(--paper);
+  --k-ink: var(--ink);
+  --k-muted: var(--soft);
+  --k-line: var(--line);
+  --k-accent: var(--green);
+  --k-on-accent: var(--on-green);
+  --k-radius: 24px;
+  --k-font: var(--type);
+  --k-display: var(--type);
+
+  color-scheme: light;
+}
 .dark {
-  --background: oklch(0.17 0.012 230);
-  --foreground: oklch(0.94 0.006 200);
-  --card: oklch(0.21 0.014 230);
-  --card-foreground: oklch(0.94 0.006 200);
-  --popover: oklch(0.22 0.014 230);
-  --popover-foreground: oklch(0.94 0.006 200);
-  --primary: oklch(0.72 0.16 152);
-  --primary-foreground: oklch(0.17 0.03 160);
-  --secondary: oklch(0.26 0.016 230);
-  --secondary-foreground: oklch(0.94 0.006 200);
-  --muted: oklch(0.26 0.014 230);
-  --muted-foreground: oklch(0.7 0.015 220);
-  --accent: oklch(0.3 0.04 165);
-  --accent-foreground: oklch(0.92 0.05 155);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 9%);
-  --input: oklch(1 0 0 / 14%);
-  --ring: oklch(0.62 0.14 152);
-  --brand: oklch(0.72 0.16 152);
-  --brand-soft: oklch(0.3 0.05 160);
-  --warning: oklch(0.78 0.14 75);
-  --chat-bg: oklch(0.19 0.015 220);
-  --chat-out: oklch(0.42 0.08 170);
-  --chat-in: oklch(0.27 0.016 225);
-  --chat-header: oklch(0.25 0.016 225);
+  --ground: #0b2119;
+  --ground-2: #12362a;
+  --paper: #17382c;
+  --field: #0f2a20;
+  --ink: #e3f7ec;
+  --soft: #a3cab9;
+  --line: #2c5545;
+  --edge-line: #6f9f8b;
+  --green: #4fd6a0;
+  --green-2: #82e6bf;
+  --on-green: #06281c;
+  --fault: #ffb3a7;
+  --warn: #ffd57a;
+  --night: #061610;
+  --on-night: #e3f7ec;
+  color-scheme: dark;
 }
 
 @layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
-  body {
-    @apply bg-background text-foreground;
+  *,
+  ::before,
+  ::after {
+    box-sizing: border-box;
   }
   html {
-    @apply font-sans;
-    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    scroll-padding-top: 24px;
+    background: var(--ground);
   }
-  @media (prefers-reduced-motion: reduce) {
-    html {
-      scroll-behavior: auto;
-    }
+  body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    margin: 0;
+    background: var(--ground);
+    color: var(--ink);
+    font: 400 17px/1.5 var(--type);
+  }
+  main {
+    flex: 1;
+    min-width: 0;
+  }
+  h1,
+  h2,
+  h3,
+  p,
+  ul,
+  ol,
+  dl,
+  dd,
+  figure,
+  fieldset {
+    margin: 0;
+    padding: 0;
+  }
+  ul,
+  ol {
+    list-style: none;
+  }
+  fieldset {
+    min-width: 0;
+    border: 0;
+  }
+  h1,
+  h2,
+  h3 {
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    text-wrap: balance;
+  }
+  strong {
+    font-weight: 800;
+  }
+  a {
+    color: inherit;
+    text-decoration-thickness: 0.09em;
+    text-underline-offset: 0.18em;
+  }
+  button,
+  input,
+  select,
+  textarea {
+    margin: 0;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+  }
+  button {
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: default;
+  }
+  img,
+  svg {
+    display: block;
+    max-width: 100%;
+  }
+  :focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 3px;
+  }
+  ::selection {
+    background: var(--ink);
+    color: var(--ground);
   }
 }
 
-@layer components {
-  /* Subtle doodle-free wallpaper for chat mockups */
-  .chat-wallpaper {
-    background-color: var(--chat-bg);
-    background-image:
-      radial-gradient(circle at 1px 1px, color-mix(in oklch, var(--foreground) 7%, transparent) 1px, transparent 0);
-    background-size: 18px 18px;
-  }
-  .hero-glow {
-    background:
-      radial-gradient(60% 50% at 20% 0%, color-mix(in oklch, var(--brand) 16%, transparent), transparent 70%),
-      radial-gradient(40% 40% at 90% 10%, color-mix(in oklch, var(--brand) 10%, transparent), transparent 70%);
-  }
-  .checker {
-    background-image: conic-gradient(#e5e7eb 25%, #fff 0 50%, #e5e7eb 0 75%, #fff 0);
-    background-size: 16px 16px;
-  }
+/* The one shape of this app: round on three corners, drawn out into a straight tail on the fourth. */
+.bubble {
+  --tail: 22px;
+  position: relative;
+  border-radius: var(--r, 30px);
+}
+.bubble.them {
+  border-end-start-radius: 0;
+}
+.bubble.you {
+  border-end-end-radius: 0;
+}
+.bubble::after {
+  content: "";
+  position: absolute;
+  top: calc(100% - 0.5px);
+  width: var(--tail);
+  height: var(--tail);
+  background: inherit;
+}
+.bubble.them::after {
+  inset-inline-start: 0;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+.bubble.you::after {
+  inset-inline-end: 0;
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+[dir="rtl"] .bubble.them::after {
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+[dir="rtl"] .bubble.you::after {
+  clip-path: polygon(0 0, 100% 0, 0 100%);
 }
 
-/* Let long labels grow vertically without resizing icon-only controls. */
-html:not([lang="en"]) [data-slot="tabs-list"] {
-  min-height: 2rem;
-  height: auto;
-  max-width: 100%;
-  align-items: stretch;
-}
-
-html:not([lang="en"]) :is([data-slot="tabs-trigger"], .group\/button:not([aria-label])) {
-  min-width: 0;
-  max-width: 100%;
-  height: auto;
-  white-space: normal;
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 8px 22px;
+  border-radius: 24px;
+  font-weight: 800;
+  line-height: 1.2;
   text-align: center;
-  overflow-wrap: anywhere;
+  text-decoration: none;
 }
-
-html:not([lang="en"]) .group\/button:not([aria-label]) {
-  min-height: 2rem;
-  padding-block: 0.3rem;
-  flex-shrink: 1;
+.btn svg,
+.link-btn svg {
+  flex: none;
 }
-
-html:not([lang="en"]) .group\/button.h-11 {
-  min-height: 2.75rem;
+.btn.go {
+  background: var(--green);
+  color: var(--on-green);
 }
-
-html[dir="rtl"] [data-slot="table-head"]:not(.text-end) {
+.btn.go:hover {
+  background: var(--green-2);
+}
+.btn.big {
+  min-height: 72px;
+  padding: 12px 36px;
+  border-radius: 36px;
+  font-size: 22px;
+}
+.btn.small {
+  min-height: 44px;
+  padding: 6px 16px;
+}
+.btn.paper {
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+}
+.btn.paper:hover {
+  background: var(--ink);
+  color: var(--ground);
+}
+.btn.on-yellow {
+  border: 2px solid #0d2e22;
+  color: #0d2e22;
+}
+.btn.on-yellow:hover {
+  background: #0d2e22;
+  color: #ffe07a;
+}
+.btn:active {
+  transform: translateY(1px);
+}
+.btn:disabled,
+.btn[aria-disabled="true"] {
+  border-color: var(--edge-line);
+  background: transparent;
+  color: var(--soft);
+  transform: none;
+}
+.btn.go:disabled {
+  border: 2px solid var(--edge-line);
+}
+.icon-btn {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+}
+.icon-btn:hover {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.icon-btn:disabled {
+  opacity: 0.45;
+  background: none;
+}
+.link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
   text-align: start;
+  text-decoration: underline;
+  text-decoration-thickness: 0.09em;
+  text-underline-offset: 0.18em;
+}
+.link-btn:hover {
+  text-decoration-thickness: 0.16em;
+}
+.undo {
+  display: flex;
 }
 
-/* The thumb starts at inline-start and must move toward inline-end. */
-html[dir="rtl"] [data-slot="switch"][data-checked] [data-slot="switch-thumb"] {
-  translate: calc(2px - 100%) 0;
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.skip {
+  position: absolute;
+  z-index: 50;
+  top: 8px;
+  inset-inline-start: 8px;
+  padding: 12px 20px;
+  border-radius: 24px;
+  background: var(--ink);
+  color: var(--ground);
+  transform: translateY(-80px);
+}
+.skip:focus {
+  transform: none;
 }
 
-html[dir="rtl"] [data-slot="slider"] {
-  direction: ltr;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0s !important;
+  }
 }

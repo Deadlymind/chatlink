@@ -1,17 +1,16 @@
-import type { MetadataRoute } from "next";
-import { SITE } from "@/lib/site";
+import { appManifest } from "@/kit/manifest";
+import { site } from "@/lib/site";
 
 export const dynamic = "force-static";
-
-export default function manifest(): MetadataRoute.Manifest {
-  return {
-    name: `${SITE.name} — WhatsApp link & QR generator`,
-    short_name: SITE.name,
-    description: SITE.description,
-    start_url: "/",
-    display: "standalone",
-    background_color: "#f8fbf9",
-    theme_color: "#1fa855",
-    icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml" }],
-  };
+export default function manifest() {
+  return appManifest("chatlink", {
+    description: site.description,
+    themeColor: "#d8f3e3",
+    backgroundColor: "#d8f3e3",
+    shortcuts: [
+      { name: "New link", url: "/" },
+      { name: "Read a link", url: "/read/" },
+      { name: "My links", url: "/links/" },
+    ],
+  });
 }
