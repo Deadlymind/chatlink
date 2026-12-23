@@ -12,9 +12,18 @@
   font-size: 15px;
   text-align: center;
 }
+/* "Aufkleber" needs more room than "Karte", and no name is torn. */
+html:not([lang="en"]) .kinds > div {
+  grid-template-columns: repeat(5, minmax(min-content, 1fr));
+}
+html:not([lang="en"]) .kinds label {
+  overflow-wrap: normal;
+  hyphens: manual;
+}
 /* Five in a row need about 66 px each for their names. Below that, they stand in two rows. */
 @media (max-width: 480px) {
-  .kinds > div {
+  .kinds > div,
+  html:not([lang="en"]) .kinds > div {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
   .kinds label {
@@ -22,10 +31,6 @@
   }
   .kinds label:nth-child(n + 4) {
     grid-column: span 3;
-  }
-  html:not([lang="en"]) .kinds label {
-    overflow-wrap: normal;
-    hyphens: manual;
   }
 }
 @media (max-width: 350px) {

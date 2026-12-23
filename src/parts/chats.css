@@ -276,3 +276,12 @@
     display: inline-flex;
   }
 }
+/* On a phone the note about a gap uses the room under the picture, too: "незаполненный" is a long word. */
+@container (max-width: 420px) {
+  html:not([lang="en"]) .person-head .face {
+    grid-row: span 2;
+  }
+  html:not([lang="en"]) .person-head .person-words {
+    grid-column: 1 / -1;
+  }
+}
