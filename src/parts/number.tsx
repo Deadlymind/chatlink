@@ -1,8 +1,9 @@
 "use client";
 import { Check, CircleAlert } from "lucide-react";
-import { useId } from "react";
+import { type CSSProperties, useId } from "react";
 import { t } from "@/i18n";
 import { type CountryCode, countryName } from "@/lib/countries";
+import { digitsOf } from "@/lib/digits";
 import { readLink } from "@/lib/inspect";
 import type { PhoneResult } from "@/lib/phone";
 import { exampleOf, usePhones } from "@/link/phones";
@@ -10,6 +11,12 @@ import type { LinkView } from "@/link/work";
 import { useLocale } from "@/use-locale";
 import { CountryPicker } from "./country";
 import "./number.css";
+
+/** How wide a number gets, in digits: signs and spaces between them are narrower. */
+const roomFor = (text: string): number => {
+  const digits = digitsOf(text).length;
+  return digits + (text.length - digits) * 0.7;
+};
 
 export type NumberProps = {
   view: Pick<LinkView, "country" | "phone" | "state">;
@@ -75,7 +82,8 @@ export function NumberField({ view, value, onWrite, onChoose, onLink, id = "numb
           maxLength={60}
           placeholder={exampleOf(country)?.national ?? t("Phone number")}
           value={value}
-          data-long={value.length > 16 ? "" : undefined}
+          data-long={value.length > 13 ? "" : undefined}
+          style={{ "--signs": roomFor(value) } as CSSProperties}
           aria-describedby={told}
           aria-invalid={view.state === "unfinished" && view.phone && !isShort(view.phone) ? true : undefined}
           onChange={(event) => write(event.target.value)}

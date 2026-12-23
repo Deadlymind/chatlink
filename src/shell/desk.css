@@ -167,3 +167,15 @@
     flex: 1;
   }
 }
+/* Long words need the room more than the picture beside them does. */
+@media (max-width: 350px) {
+  .desk-head h1 {
+    font-size: 28px;
+  }
+  .desk-bar .btn {
+    padding-inline: 14px;
+  }
+  .desk-bar .go svg {
+    display: none;
+  }
+}

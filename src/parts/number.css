@@ -1,4 +1,5 @@
 .number {
+  container-type: inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 4px;
@@ -15,9 +16,10 @@
   align-items: center;
   gap: 6px 14px;
 }
+/* What one cannot see as a whole, one cannot check: where there is little room, a long number gets smaller, and when
+   that is not enough, a line of its own. */
 .number input {
-  /* A number one cannot see as a whole cannot be checked: on narrow phones it gets a line of its own. */
-  flex: 1 1 13ch;
+  flex: 1 1 max(13ch, var(--signs, 0) * 1ch);
   min-width: min(100%, 13ch);
   min-height: 48px;
   padding: 0;
@@ -27,8 +29,10 @@
   font-weight: 800;
   letter-spacing: 0;
 }
-.number input[data-long] {
-  font-size: calc(var(--number-size, 22px) * 0.82);
+@container (max-width: 380px) {
+  .number input[data-long] {
+    font-size: calc(var(--number-size, 22px) * 0.82);
+  }
 }
 .number input:focus {
   outline: 0;

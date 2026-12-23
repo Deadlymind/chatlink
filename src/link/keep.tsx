@@ -76,7 +76,8 @@ export function useLinkActions() {
   return {
     open: (link: SavedLink) => change("keep", workOf(link)),
     twin: (link: SavedLink) => {
-      if (!once(`twin ${link.id}`)) return;
+      // Whichever link: the new one pushes the list down, and the second click of a double click meets its neighbour.
+      if (!once("twin")) return;
       if (duplicateLink(link.id)) sayKept(t("Link duplicated"));
       else full();
     },

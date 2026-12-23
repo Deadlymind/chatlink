@@ -302,7 +302,7 @@ test("prints at the size of real paper", async ({ page }) => {
 
   // Words of one's own are on the next piece too.
   await page.getByLabel("Headline", { exact: true }).fill("Ask before you ring");
-  await page.getByText("Table tent", { exact: true }).click();
+  await page.getByRole("radio", { name: "Table tent" }).check();
   await expect(page.getByLabel("Headline", { exact: true })).toHaveValue("Ask before you ring");
   await press(page, "Back to the suggested words");
   await expect(page.getByLabel("Headline", { exact: true })).not.toHaveValue("Ask before you ring");
@@ -317,7 +317,7 @@ test("finds a country by the name it has at home, and keeps the list still while
   await settle(page, 400);
   const before = await sheet.boundingBox();
   await search.fill("deut");
-  await expect(page.getByRole("option")).toHaveCount(1);
+  await expect(sheet.getByRole("option")).toHaveCount(1);
   const after = await sheet.boundingBox();
   expect(Math.abs((after?.height ?? 0) - (before?.height ?? 9999))).toBeLessThanOrEqual(1);
   expect(Math.abs((after?.y ?? 0) - (before?.y ?? 9999))).toBeLessThanOrEqual(1);
@@ -523,6 +523,23 @@ test("works on a phone, with the button at the thumb", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Download the list", exact: true })).toBeInViewport();
   expect(await overflow(page)).toEqual([]);
   await shoot(page, "phone-bulk-open");
+});
+
+test("shows a long number as a whole on a phone", async ({ page }) => {
+  await open(page, "/", "phone");
+  const beyond = (part: Locator) => part.evaluate((element) => element.scrollWidth - element.clientWidth);
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const [typed, digits] of [["+49 (0)30 123456", "4930123456"], ["+44 (0)20 7946 0958", "442079460958"], ["+55 11 96123-4567", "5511961234567"]]) {
+      await number(page).fill(typed);
+      // Cut off, it would look like somebody else's number, both where it is typed and in the link.
+      const piece = tool(page).locator(".link-number button > span");
+      await expect(piece).toHaveText(digits);
+      await expect.poll(() => beyond(number(page)), `${typed} at ${width}`).toBeLessThanOrEqual(0);
+      expect(await beyond(piece), `${digits} at ${width}`).toBeLessThanOrEqual(0);
+    }
+    expect(await overflow(page)).toEqual([]);
+  }
 });
 
 test("shows short words without a bar to scroll, in every script", async ({ page }) => {

@@ -74,13 +74,17 @@
   }
   .card-link {
     position: absolute;
-    inset-inline-end: 52px;
+    right: 52px;
     bottom: 48px;
     display: flex;
     height: 64px;
     font-size: 26px;
     line-height: 64px;
     direction: ltr;
+  }
+  [dir="rtl"] .card-link {
+    right: auto;
+    left: 52px;
   }
   .card-link span {
     padding: 0 22px;

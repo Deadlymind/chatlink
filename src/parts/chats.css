@@ -1,4 +1,5 @@
-.list-stage {
+/* Heavier than `.stage`, whichever of the two a page loads first. */
+.stage.list-stage {
   place-items: stretch;
   align-content: start;
   gap: 18px;

@@ -2,14 +2,18 @@
   container: ribbon / inline-size;
   min-width: 0;
 }
+/* Every piece reaches under the one before it. One that begins a row starts at its edge all the same. */
 .ribbon {
+  --lap: 30px;
   display: flex;
   align-items: flex-start;
   min-width: 0;
+  padding-inline-start: var(--lap);
 }
 .ribbon > div {
   position: relative;
   min-width: 0;
+  margin-inline-start: calc(-1 * var(--lap));
 }
 .ribbon > .link-address {
   z-index: 3;
@@ -18,12 +22,10 @@
 .ribbon > .link-number {
   z-index: 2;
   flex: none;
-  margin-inline-start: -30px;
 }
 .ribbon > .link-words {
   z-index: 1;
   flex: 1 1 0;
-  margin-inline-start: -30px;
 }
 .ribbon button {
   display: block;
@@ -83,8 +85,8 @@
   row-gap: 10px;
 }
 .ribbon.whole .link-words {
-  flex-basis: 100%;
-  margin-inline-start: 0;
+  flex: none;
+  width: calc(100% + var(--lap));
 }
 .ribbon.whole .link-words button {
   height: auto;
@@ -92,7 +94,7 @@
   padding: 16px 26px;
   border-radius: 28px;
 }
-.ribbon.whole .link-words p {
+.ribbon.whole > div.link-words p {
   padding-inline-start: 26px;
 }
 .ribbon.whole .link-words button > span {
@@ -120,39 +122,41 @@
   }
 }
 
-/* Narrow: address and number share the first line, the words have the second one to themselves. */
+/* Narrow: address and number share the first line, the words have a line to themselves. A long number that does
+   not fit beside the address gets one too: cut off, it would look like somebody else's. */
 @container ribbon (max-width: 640px) {
   .ribbon {
     --ribbon-height: 56px;
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    --lap: 24px;
+    flex-wrap: wrap;
     gap: 8px 0;
   }
   .ribbon button {
     padding-inline: 18px;
     font-size: clamp(14px, 5.1cqi, 21px);
   }
-  .ribbon > .link-number {
-    margin-inline-start: -24px;
-  }
   .ribbon .link-number button {
     padding-inline-start: 38px;
   }
   .ribbon > .link-words {
-    grid-column: 1 / -1;
-    margin-inline-start: 0;
+    flex: none;
+    width: calc(100% + var(--lap));
   }
   .ribbon .link-words button {
     padding-inline-start: 18px;
   }
+  /* The number decides how wide its piece is, never the line below it. */
   .ribbon p {
+    width: 0;
+    min-width: 100%;
     padding-inline: 18px 0;
     white-space: normal;
   }
-  .ribbon > .link-number p {
+  .ribbon > div.link-number p {
     padding-inline-start: 38px;
   }
-  .ribbon > .link-words p {
+  .ribbon > div.link-words p,
+  .ribbon.whole > div.link-words p {
     padding-inline-start: 18px;
   }
 }

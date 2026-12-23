@@ -147,8 +147,9 @@ export function LinksTool() {
               <span>{t("All {count} places are taken. New links, also those from the classic design, only fit in when you delete some.", { count: mostLinks })}</span>
             </p>
           ) : null}
-          {!stored ? null : !links.length ? (
-            <div className="list-ask">
+          {!links.length ? (
+            // Its place is kept from the first picture on, and filled as soon as one knows that nothing is stored.
+            <div className={stored ? "list-ask" : "list-ask unknown"}>
               <h3>No saved links yet</h3>
               <p>Make a link, give it a name and save it. Or bring a list with names and numbers: a CSV, Excel or OpenDocument file.</p>
               <Link className="btn go" href="/">

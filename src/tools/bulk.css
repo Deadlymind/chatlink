@@ -17,7 +17,7 @@
   display: grid;
   justify-items: start;
 }
-.bulk-words {
+.link-fields.bulk-words {
   gap: 24px;
 }
 .bulk-more {

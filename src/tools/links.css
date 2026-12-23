@@ -1,6 +1,6 @@
 /* A list and what to do with it: two columns are enough. */
 .links-desk {
-  --stage: 444px;
+  --stage: 0px;
 }
 @media (min-width: 821px) {
   .links-desk {
@@ -57,6 +57,9 @@
 }
 .list-ask h3 {
   font-size: 24px;
+}
+.list-ask.unknown {
+  visibility: hidden;
 }
 
 /* The face of a link is the box to choose it. */
