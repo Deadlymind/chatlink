@@ -554,5 +554,6 @@
   "· long messages make dense QR codes": "· tin nhắn dài làm mã QR dày hơn",
   "— None —": "— Không có —",
   "— available:": "— có sẵn:",
-  "…or paste CSV": "…hoặc dán dữ liệu CSV"
+  "…or paste CSV": "…hoặc dán dữ liệu CSV",
+  "This number can be read in two ways. Write it with + and the country code.": "Số này có thể đọc theo hai cách. Hãy ghi kèm dấu + và mã quốc gia."
 }

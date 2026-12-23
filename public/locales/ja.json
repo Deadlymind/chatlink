@@ -554,5 +554,6 @@
   "· long messages make dense QR codes": "· 長いメッセージほどQRコードが細かくなります",
   "— None —": "— なし —",
   "— available:": "— 使用可能な列：",
-  "…or paste CSV": "…またはCSVを貼り付け"
+  "…or paste CSV": "…またはCSVを貼り付け",
+  "This number can be read in two ways. Write it with + and the country code.": "この番号は2通りに読めます。+と国番号を付けて入力してください。"
 }

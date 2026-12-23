@@ -554,5 +554,6 @@
   "· long messages make dense QR codes": "· 消息越长，二维码越密",
   "— None —": "— 无 —",
   "— available:": "— 可用列：",
-  "…or paste CSV": "…或粘贴 CSV 内容"
+  "…or paste CSV": "…或粘贴 CSV 内容",
+  "This number can be read in two ways. Write it with + and the country code.": "这个号码有两种读法。请加上 + 和国家区号再写。"
 }

@@ -554,5 +554,6 @@
   "· long messages make dense QR codes": "· pesan panjang membuat kode QR lebih rapat",
   "— None —": "— Tidak ada —",
   "— available:": "— tersedia:",
-  "…or paste CSV": "…atau tempel CSV"
+  "…or paste CSV": "…atau tempel CSV",
+  "This number can be read in two ways. Write it with + and the country code.": "Nomor ini bisa dibaca dua cara. Tulis dengan + dan kode negara."
 }

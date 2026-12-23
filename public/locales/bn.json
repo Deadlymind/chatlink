@@ -554,5 +554,6 @@
   "· long messages make dense QR codes": "· বড় মেসেজে QR কোড ঘন হয়",
   "— None —": "— কোনোটিই নয় —",
   "— available:": "— উপলব্ধ:",
-  "…or paste CSV": "…অথবা CSV পেস্ট করুন"
+  "…or paste CSV": "…অথবা CSV পেস্ট করুন",
+  "This number can be read in two ways. Write it with + and the country code.": "নম্বরটি দুভাবে পড়া যায়। + আর দেশের কোডসহ লিখুন।"
 }

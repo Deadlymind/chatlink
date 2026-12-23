@@ -554,5 +554,6 @@
   "· long messages make dense QR codes": "· lange berichten maken QR-codes dichter",
   "— None —": "— Geen —",
   "— available:": "— beschikbaar:",
-  "…or paste CSV": "…of plak CSV-gegevens"
+  "…or paste CSV": "…of plak CSV-gegevens",
+  "This number can be read in two ways. Write it with + and the country code.": "Dit nummer kun je op twee manieren lezen. Schrijf het met + en het landnummer."
 }

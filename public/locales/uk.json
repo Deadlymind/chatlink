@@ -554,5 +554,6 @@
   "· long messages make dense QR codes": "· довгі повідомлення ущільнюють QR-код",
   "— None —": "— Немає —",
   "— available:": "— доступні:",
-  "…or paste CSV": "…або вставте CSV"
+  "…or paste CSV": "…або вставте CSV",
+  "This number can be read in two ways. Write it with + and the country code.": "Цей номер можна прочитати двояко. Напишіть його з + та кодом країни."
 }

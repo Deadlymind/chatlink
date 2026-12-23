@@ -554,5 +554,6 @@
   "· long messages make dense QR codes": "· uzun mesajlar QR kodunu yoğunlaştırır",
   "— None —": "— Yok —",
   "— available:": "— kullanılabilir alanlar:",
-  "…or paste CSV": "…veya CSV’yi yapıştırın"
+  "…or paste CSV": "…veya CSV’yi yapıştırın",
+  "This number can be read in two ways. Write it with + and the country code.": "Bu numara iki şekilde okunabilir. + ve ülke koduyla yazın."
 }

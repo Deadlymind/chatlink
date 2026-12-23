@@ -554,5 +554,6 @@
   "· long messages make dense QR codes": "· 메시지가 길수록 QR 코드가 촘촘해집니다",
   "— None —": "— 없음 —",
   "— available:": "— 사용 가능:",
-  "…or paste CSV": "…또는 CSV 붙여넣기"
+  "…or paste CSV": "…또는 CSV 붙여넣기",
+  "This number can be read in two ways. Write it with + and the country code.": "이 번호는 두 가지로 읽힐 수 있습니다. +와 국가 번호를 붙여 입력하세요."
 }
