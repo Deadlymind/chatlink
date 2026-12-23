@@ -152,6 +152,7 @@ test.describe("in a browser from Italy", () => {
     const italy = page.getByRole("button", { name: "+39, Italy. Change country" });
     await expect(italy).toBeVisible();
     await expect(tool(page).getByText("390000000000").first()).toBeVisible();
+    await expect(tool(page).getByText("For now it is all zeros.", { exact: true })).toBeVisible();
     // 347 is a mobile network there, and an area code of New York.
     await number(page).pressSequentially("347 234 5678");
     await expect(tool(page).getByText("Valid number format", { exact: true }).first()).toBeVisible();

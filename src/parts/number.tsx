@@ -19,7 +19,8 @@ const roomFor = (text: string): number => {
 };
 
 export type NumberProps = {
-  view: Pick<LinkView, "country" | "phone" | "state">;
+  /** With `digits` when the number goes into a link that is there from the start, with a made-up number in it. */
+  view: Pick<LinkView, "country" | "phone" | "state"> & Partial<Pick<LinkView, "digits">>;
   value: string;
   onWrite: (phone: string, country: CountryCode) => void;
   onChoose: (country: CountryCode) => void;
@@ -37,11 +38,12 @@ export type NumberProps = {
 const isShort = (phone: PhoneResult): boolean => phone.message === "This number looks too short.";
 
 /** What to say about a number while it is being typed: nothing too early, and never "valid" when it is only possible. */
-function Verdict({ view: { phone, state, country }, id }: { view: NumberProps["view"]; id: string }) {
+function Verdict({ view: { phone, state, country, digits }, id }: { view: NumberProps["view"]; id: string }) {
   const language = useLocale();
   let text = "";
   let tone = "";
   if (state === "example" && exampleOf(country)) text = t("This is an example number.");
+  else if (state === "example" && digits) text = t("For now it is all zeros.");
   else if (state === "ready" && phone) {
     tone = phone.status === "valid" ? "good" : "doubt";
     if (phone.status === "valid" && phone.country && phone.country !== country) text = t("Detected country: {country}", { country: countryName(phone.country, language) });
