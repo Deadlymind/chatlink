@@ -56,6 +56,8 @@ const open = async (page: Page, address = "/", size: keyof typeof sizes = "deskt
 };
 const number = (page: Page) => page.getByLabel("Your WhatsApp number", { exact: true });
 const words = (page: Page) => page.getByLabel("What your customer will say", { exact: true });
+/** The tool on the start page: another part of the page copies links too. */
+const tool = (page: Page) => page.locator("#generator");
 const press = (page: Page | Locator, name: string) => page.getByRole("button", { name, exact: true }).click();
 const clipboard = (page: Page) => page.evaluate(() => navigator.clipboard.readText());
 const toast = (page: Page, text: string) => expect(page.getByText(text, { exact: true }).first()).toBeVisible();
@@ -67,17 +69,17 @@ test("writes a link, takes steps back, keeps it over a reload, and puts it into 
   const problems = watch(page);
   await open(page);
   // The example leads to nobody, so it does not leave the page.
-  await press(page, "Copy link");
+  await press(tool(page), "Copy link");
   await toast(page, "This is a made-up number. Write yours first.");
   await expect(number(page)).toBeFocused();
 
   await number(page).fill("+44 (0)20 7946 0958");
   await words(page).fill(door);
-  await press(page, "Copy link");
+  await press(tool(page), "Copy link");
   await expect.poll(() => clipboard(page)).toBe(doorLink);
 
-  const undo = page.locator("#generator").getByRole("button", { name: "Undo", exact: true });
-  const redo = page.locator("#generator").getByRole("button", { name: "Redo", exact: true });
+  const undo = tool(page).getByRole("button", { name: "Undo", exact: true });
+  const redo = tool(page).getByRole("button", { name: "Redo", exact: true });
   await undo.click();
   await expect(words(page)).toHaveValue("Hi, can you keep a rye loaf for me until five?");
   await undo.click();
@@ -106,23 +108,24 @@ test("writes a link, takes steps back, keeps it over a reload, and puts it into 
 test("reads numbers the way people write them", async ({ page }) => {
   await open(page);
   await words(page).fill("");
-  const link = async (typed: string) => {
+  const copyLink = async (typed: string, before: string) => {
+    await page.evaluate((text) => navigator.clipboard.writeText(text), before);
     await number(page).fill(typed);
-    await press(page, "Copy link");
-    return clipboard(page);
+    await press(tool(page), "Copy link");
   };
   await page.getByRole("button", { name: /^\+1, United States\. Change country$/ }).click();
   await page.getByRole("combobox", { name: "Search country or code…" }).fill("germ");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("button", { name: /^\+49, Germany\./ })).toBeVisible();
   for (const typed of ["0171 1234567", "0049 171 1234567", "(+49) 171/1234567", "٠١٧١ ١٢٣٤٥٦٧", "०१७१ १२३४५६७", "491711234567"]) {
-    await page.evaluate(() => navigator.clipboard.writeText(""));
-    expect(await link(typed), typed).toBe("https://wa.me/491711234567");
+    await copyLink(typed, "");
+    await expect.poll(() => clipboard(page), typed).toBe("https://wa.me/491711234567");
   }
   // Two numbers in one field would make a third one that belongs to somebody else.
-  await page.evaluate(() => navigator.clipboard.writeText("untouched"));
-  expect(await link("0171 1234567, 030 123456")).toBe("untouched");
-  await expect(page.locator("#generator").getByText("These are two numbers. Keep one of them.").first()).toBeVisible();
+  await copyLink("0171 1234567, 030 123456", "untouched");
+  await expect(tool(page).getByText("These are two numbers. Keep one of them.").first()).toBeVisible();
+  await page.waitForTimeout(300);
+  expect(await clipboard(page)).toBe("untouched");
 });
 
 test("fills the gaps of an opening line and writes in bold", async ({ page }) => {
@@ -137,7 +140,7 @@ test("fills the gaps of an opening line and writes in bold", async ({ page }) =>
   await words(page).focus();
   await page.keyboard.press("ControlOrMeta+b");
   await expect(words(page)).toHaveValue("Hello, is *rye* bread back in stock?");
-  await expect(page.locator(".editor-mirror strong, .editor-mirror b").first()).toHaveText(/rye/);
+  await expect(page.locator(".editor-mirror .m-b:not(.m-sign)").first()).toHaveText("rye");
   await press(page, "See how it arrives at your customer");
   await expect(page.getByRole("tab", { name: "Customer's phone" })).toHaveAttribute("aria-selected", "true");
 });
@@ -169,9 +172,12 @@ test("keeps links in folders, finds them, and takes nothing away for good", asyn
   await expect(rows.first().getByRole("img", { name: "QR code for the WhatsApp link" })).toBeVisible();
   await shoot(page, "links-open");
   await press(rows.first(), "Delete");
-  await expect(page.getByText("No links match your search.")).toBeVisible();
+  // The folder was empty then, and is gone: the list goes back to all of them.
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText("Café");
   await press(page, "Undo");
   await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText("Box office");
   await page.getByLabel("Folder", { exact: true }).selectOption({ label: "All folders" });
 
   const list = await saved(page, () => press(page, "Download the list"));
@@ -254,7 +260,8 @@ test("prints at the size of real paper", async ({ page }) => {
   await open(page, "/print/?piece=card");
   await number(page).fill("+44 20 7946 0958");
   await words(page).fill(door);
-  await page.getByRole("switch", { name: "Fill a whole sheet" }).click();
+  await page.getByText("Fill a whole sheet", { exact: true }).click();
+  await expect(page.getByRole("switch", { name: "Fill a whole sheet" })).toBeChecked();
   await shoot(page, "print-sheet");
   const pdf = (await saved(page, () => press(page, "Download PDF"))).bytes;
   const text = pdf.toString("latin1");
@@ -271,7 +278,7 @@ test("prints at the size of real paper", async ({ page }) => {
   });
   expect(pages.some((content) => (content.match(/ Do$/gm) ?? []).length === 20)).toBe(true);
 
-  await page.getByRole("switch", { name: "Fill a whole sheet" }).click();
+  await page.getByText("Fill a whole sheet", { exact: true }).click();
   const svg = await saved(page, () => press(page, "Download SVG"));
   expect(svg.bytes.toString()).toMatch(/width="85mm" height="55mm"/);
   expect(await readSvg(page, svg.bytes)).toBe(doorLink);
@@ -318,7 +325,7 @@ test("makes a card and an entry for the address book", async ({ page, context })
   await page.getByLabel("Name", { exact: true }).fill("Ana Grün");
   await page.getByLabel("Email", { exact: true }).fill("ana@example.com");
   const html = await saved(page, () => press(page, "Download the card"));
-  expect(html.name).toMatch(/^ana-gr.*n\.html$/i);
+  expect(html.name).toBe("ana-grun.html");
   const site = await context.newPage();
   await site.route("https://card.example/**", (route) => route.fulfill({ contentType: "text/html", body: html.bytes }));
   await site.goto("https://card.example/");
@@ -386,7 +393,7 @@ test("works on a phone, with the button at the thumb", async ({ page }) => {
   await open(page, "/", "phone");
   await number(page).fill("+44 20 7946 0958");
   await words(page).fill(door);
-  const go = page.getByRole("button", { name: "Copy link", exact: true });
+  const go = tool(page).getByRole("button", { name: "Copy link", exact: true });
   await expect(go).toBeInViewport();
   await go.click();
   await expect.poll(() => clipboard(page)).toBe(doorLink);

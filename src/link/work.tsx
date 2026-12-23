@@ -126,6 +126,8 @@ export type LinkView = {
   phone: PhoneResult | null;
   state: State;
   digits: string;
+  /** The number with its spaces, as people read it. */
+  written: string;
   message: string;
   parts: LinkParts;
   url: string;
@@ -152,8 +154,9 @@ export function useLink(message: string, own: Own | null = null): LinkView {
     let state: State = "example";
     if (typed) state = !phone ? "reading" : phone.status === "valid" || phone.status === "possible" ? "ready" : "unfinished";
     // Zeros after the country code: nobody has such a number, and everybody sees that it stands for one.
-    const digits = state === "example" ? (exampleOf(country)?.digits ?? `${dialOf(country)}0000000000`) : digitsSoFar(typed, country, phone);
-    return { country, typed, phone, state, digits, message, parts: linkParts(digits, message), url: buildWaLink(digits, message) };
+    const example = state === "example" ? (exampleOf(country) ?? { digits: `${dialOf(country)}0000000000`, international: `+${dialOf(country)} 0000000000` }) : null;
+    const digits = example?.digits ?? digitsSoFar(typed, country, phone);
+    return { country, typed, phone, state, digits, written: example?.international || phone?.international || `+${digits}`, message, parts: linkParts(digits, message), url: buildWaLink(digits, message) };
   }, [typed, phone, country, message]);
 }
 

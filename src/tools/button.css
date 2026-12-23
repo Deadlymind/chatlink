@@ -82,6 +82,7 @@
   color: #d8f3e3;
   font: 14px/1.6 ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
   tab-size: 2;
+  scrollbar-color: #7fb39c transparent;
 }
 .where {
   display: grid;

@@ -60,7 +60,7 @@ export function Hero() {
     { id: "new-link", title: "New link", group: "Link", run: startAgain },
   ]);
 
-  const phone = <CustomerPhone message={message} name={work.label.trim() || (example ? "Santos Bakery" : "")} number={view.phone?.international || `+${view.digits}`} answer={answerTo(example)} />;
+  const phone = <CustomerPhone message={message} name={work.label.trim() || (example ? "Santos Bakery" : "")} number={view.written} answer={answerTo(example)} />;
   return (
     <section id="generator" className="hero">
       <div className="hero-write">

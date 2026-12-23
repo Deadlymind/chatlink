@@ -57,7 +57,7 @@ export function PrintTool() {
   const view = useLink(message);
   const code = useDrawing(view.url, work.look);
   const [busy, setBusy] = useState(false);
-  const number = view.phone?.international || `+${view.digits}`;
+  const number = view.written;
   const words = usePieceWords(job, number);
   const set = useSetter(words);
   const usual = usualWords(job.kind);

@@ -1,6 +1,6 @@
 "use client";
 import { ChevronDown, Search } from "lucide-react";
-import { useDeferredValue, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { t } from "@/i18n";
 import { countriesIn, type Country, type CountryCode, countryName, dialOf, findCountries, flagOf, popularCountries } from "@/lib/countries";
 import { useLocale } from "@/use-locale";
@@ -18,16 +18,16 @@ function List({ value, onPick }: { value: CountryCode; onPick: (code: CountryCod
   const [query, setQuery] = useState("");
   const [at, setAt] = useState(0);
   const list = useRef<HTMLUListElement>(null);
-  const searched = useDeferredValue(query);
   const all = countriesIn(language);
   const groups = useMemo<{ title: string; from: number; items: readonly Country[] }[]>(() => {
-    if (searched.trim()) return [{ title: "", from: 0, items: findCountries(all, searched) }];
+    // Not put off until later: Enter right after the last letter has to pick what these letters find.
+    if (query.trim()) return [{ title: "", from: 0, items: findCountries(all, query) }];
     const top = popularCountries.flatMap((code) => all.find((one) => one.code === code) ?? []);
     return [
       { title: "Popular", from: 0, items: top },
       { title: "All countries", from: top.length, items: all },
     ];
-  }, [all, searched]);
+  }, [all, query]);
   const flat = useMemo(() => groups.flatMap(({ items }) => items), [groups]);
   const active = Math.min(at, flat.length - 1);
 

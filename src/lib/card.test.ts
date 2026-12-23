@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { defaultLook } from "@/qr/draw";
-import { type CardInput, makeCard, makeContact } from "./card";
+import { cardFile, type CardInput, makeCard, makeContact } from "./card";
 
 const card: CardInput = {
   name: "Maria Santos",
@@ -51,6 +51,9 @@ describe("the entry for the address book", () => {
 });
 
 describe("the page", () => {
+  it("has a file name that works in every address", () => {
+    expect(["Ana Grün", "  ", "Bäckerei Groß & Söhne", "مخبز", "Łódź 24/7", "Ana?.html"].map(cardFile)).toEqual(["ana-grun.html", "contact-card.html", "backerei-gross-sohne.html", "contact-card.html", "lodz-24-7.html", "ana-html.html"]);
+  });
   it("is one file that loads nothing and carries nothing of ours", () => {
     const page = makeCard(card);
     expect(page).toContain('href="https://wa.me/442079460958?text=Hi%20Maria%21"');

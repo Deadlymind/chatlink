@@ -6,7 +6,7 @@ import { ToolNumber } from "@/link/own";
 import { cardSeed, type CardWork, changed, isUntouched, shown } from "@/link/seeds";
 import { UndoButtons } from "@/link/undo";
 import { isReal, useClassicPart, useLink, useWork } from "@/link/work";
-import { type CardInput, makeCard, makeContact } from "@/lib/card";
+import { cardFile, type CardInput, makeCard, makeContact } from "@/lib/card";
 import { isEmail, safeUrl } from "@/lib/html";
 import { inLanguage, templateOf } from "@/lib/templates";
 import { useDrawing } from "@/parts/code";
@@ -47,11 +47,11 @@ export function CardTool() {
   const gaps = useGaps(message, say);
   const code = useDrawing(view.url, work.look);
 
-  const whole: CardInput = { ...card, name: text("name"), title: text("title"), company: text("company"), message, buttonText: text("buttonText"), digits: view.digits, displayPhone: view.phone?.international || `+${view.digits}`, look: work.look };
+  const whole: CardInput = { ...card, name: text("name"), title: text("title"), company: text("company"), message, buttonText: text("buttonText"), digits: view.digits, displayPhone: view.written, look: work.look };
   const html = makeCard(whole);
   const name = whole.name.trim() || whole.company.trim() || t("Contact card");
   const saveCard = () => {
-    if (isReal(view)) save(textFile(html, "text/html"), fileName(name, "html"));
+    if (isReal(view)) save(textFile(html, "text/html"), cardFile(name));
   };
   const saveContact = () => {
     if (isReal(view)) save(textFile(makeContact(whole), "text/vcard"), fileName(name, "vcf"));

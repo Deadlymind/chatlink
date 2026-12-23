@@ -117,7 +117,7 @@ export function LinesTool() {
           </Link>
         </>
       }
-      phone={<CustomerPhone message={message} name={work.label.trim() || (example ? "Santos Bakery" : "")} number={view.phone?.international || `+${view.digits}`} answer={answerTo(example)} />}
+      phone={<CustomerPhone message={message} name={work.label.trim() || (example ? "Santos Bakery" : "")} number={view.written} answer={answerTo(example)} />}
     />
   );
 }

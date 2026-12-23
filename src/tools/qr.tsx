@@ -105,7 +105,7 @@ export function QrTool() {
           {drawing && view.state === "ready" ? <SendMenu like={{ name: "code.png", type: "image/png" }} make={async () => [await png()]} className="link-btn" /> : null}
         </>
       }
-      phone={<CustomerPhone message={message} name={work.label.trim() || (example ? "Santos Bakery" : "")} number={view.phone?.international || `+${view.digits}`} answer={answerTo(example)} />}
+      phone={<CustomerPhone message={message} name={work.label.trim() || (example ? "Santos Bakery" : "")} number={view.written} answer={answerTo(example)} />}
     />
   );
 }

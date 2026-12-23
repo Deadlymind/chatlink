@@ -1,144 +1,63 @@
+![ChatLink's start page: the words "Say it for them", a yellow speech bubble with a customer's first words in it, the link that grows out of them, and a QR code whose squares have the colours of the link's three parts](.github/screenshot.jpg)
+
 # ChatLink
 
-**Live site: [chatlink.deadlymind.com](https://chatlink.deadlymind.com)**
+Write the first words for your customers. ChatLink turns a phone number and a message into a WhatsApp link that opens the chat with the words already typed, and puts it on a door, a table, an invoice or a website.
 
-Free WhatsApp link, QR code and website chat button generator for businesses.
-Everything runs in the browser: no backend, no database, no accounts, no tracking, no paid APIs.
+[Open ChatLink](https://chatlink.deadlymind.com/?look=new) or look at [the other free tools](https://deadlymind.com/loadout).
 
-## Features
+## What it does
 
-| Page | What it does |
+- **A link you can read.** Address, number and words each have a colour, in the link and in the squares of its QR code. Touch a part and it lights up in both.
+- **Numbers the way people write them.** `+49 (0)30 123456`, `0171 1234567` with Germany chosen, `0049…`, `٠١٧١ ١٢٣٤٥٦٧`: they all become the digits a link needs. Two numbers in one field, letters between digits or a number that a spreadsheet has shortened are refused with a reason, because the digits left over would belong to somebody else.
+- **The message as WhatsApp shows it.** Bold, italic, lists and quotes look right while you write them, and a phone next to it shows how they arrive. 25 opening lines with gaps to fill.
+- **Read a link.** Paste one from a website, a flyer or a mail, or a picture of its QR code. The page says what is wrong with it, one point at a time, and gives you a version that works.
+- **Things to print.** A door sticker in the shape of a speech bubble, a table tent that folds and stands, a notice, a card, and a strip for the foot of an invoice, at the size of real paper, as PDF, SVG or PNG. One piece or a whole sheet with cutting lines, with extra colour for the print shop.
+- **A button for your website.** A few lines of HTML that load nothing. It can greet visitors, let them choose between several people, and know your opening hours in your own time zone: outside of them it says when you are back.
+- **A contact card.** One HTML file for any web space, and an entry for the address book.
+- **Many links at once.** Paste rows from a spreadsheet or open a CSV, Excel or OpenDocument file with up to 5000 people. Rows with a fault come first and can be repaired in place. Out come a list with every link and an archive with every code.
+- **My links.** Folders, search, export and import, kept in this browser only.
+
+The interface speaks 20 languages, also from right to left.
+
+ChatLink sends no messages and does not use the WhatsApp API. A link opens a chat, and a person taps send. "Valid" means that a number fits the plan of its country, not that it has WhatsApp.
+
+## How it is built
+
+A static Next.js site without a server. The parts that matter have no framework in them:
+
+| Folder | What is in it |
 | --- | --- |
-| `/` | Link generator: country picker with flags and dialing codes, number validation (libphonenumber-js), prefilled message, templates, live chat mockup, QR tab, copy/open/save, recent links, FAQ landing page |
-| `/qr-code` | QR generator from a number, a pasted wa.me link or a saved link. Colors, rounded dots, error correction, quiet zone, PNG (256–2048 px) and SVG download, copy SVG code |
-| `/bulk` | Bulk links from CSV (upload, drag-and-drop or paste), auto column detection, default country, per-row `{column}` placeholders, validation summary, per-row QR PNG, CSV export, save to My links |
-| `/website-button` | Floating chat button builder: color, position, size, offset, text label, welcome bubble (title, text, delay, dismiss memory), live sandboxed preview (desktop/mobile, light/dark site), copy full snippet or HTML/CSS/JS separately |
-| `/contact-card` | One-file HTML contact card with chat button, inline SVG QR, email/website/address, accent color, light/dark |
-| `/templates` | Customer service, e-commerce, order confirmation, appointment and sales templates with placeholders |
-| `/links` | Saved links (localStorage): search, edit, duplicate, delete with undo, QR PNG, CSV export, clear all |
+| `src/lib` | Numbers (`phone.ts`, on top of libphonenumber), words and links (`whatsapp.ts`, `format.ts`), the reader of broken links (`inspect.ts`), tables and rows (`csv.ts`, `rows.ts`), opening hours and the code for websites (`hours.ts`, `embed.ts`), the card (`card.ts`) and saved links (`links.ts`) |
+| `src/qr` | The encoder after ISO/IEC 18004, which remembers for every square which letter it carries, and the drawing of it |
+| `src/print` | Pieces of paper in millimetres, words fitted to their place and traced to outlines, and a small PDF writer |
+| `src/files` | ZIP, and a reader for Excel and OpenDocument files |
+| `src/link` | The work of the visitor: one document for undo, draft and all tools |
+| `src/tools`, `src/bulk`, `src/read`, `src/home` | The pages |
+| `src/kit` | Undo, drafts, shortcuts and file handling shared with the other tools |
 
-Light/dark mode follows the system and can be toggled in the header.
+Libraries that weigh something (the phone numbers of the whole world, the QR decoder) are only loaded when somebody needs them.
 
-### What ChatLink deliberately does not do
+Two designs of this app live at the same address: the classic one, which visitors see first, and this new one. The button in the header changes between them, and a cookie remembers the choice. The branch `new-design` holds the finished state of this design. Links, button and card saved in the classic one arrive here by themselves, and what is stored there stays as it is.
 
-- It does not send messages, automate chats or use the WhatsApp API. Links only open a chat with a prefilled message; a person still taps send.
-- It does not check whether a number has a WhatsApp account. "Valid" means the number matches its country's numbering plan.
-- It does not shorten links or proxy them through a server. QR codes contain the `wa.me` link itself, so they never expire.
+## Working on it
 
-## Link format
+Use Node.js 26 and npm 11 or newer.
 
-```
-https://wa.me/<digits>?text=<encodeURIComponent(message)>
-```
-
-- The number is parsed with `libphonenumber-js/max` and output as E.164 digits without `+` (for example `14155552671`). Input may include spaces, brackets, dashes, a national trunk `0`, or an international `+`/`00` prefix.
-- The message is normalised (CRLF → LF, trailing whitespace trimmed) and encoded with `encodeURIComponent`, so emoji, accents, line breaks and `& # ? "` survive.
-- See [`src/lib/whatsapp.ts`](src/lib/whatsapp.ts) and [`src/lib/phone.ts`](src/lib/phone.ts).
-
-## Privacy and storage
-
-All data stays in the browser's `localStorage`:
-
-| Key | Contents |
-| --- | --- |
-| `chatlink:links:v1` | Saved links (max 500) |
-| `chatlink:country` | Last selected country |
-| `chatlink:button:v1` | Website button settings |
-| `chatlink:card:v1` | Contact card settings |
-| `theme` | Light/dark preference (next-themes) |
-
-CSV files are read with `File.text()` and parsed locally. Generated embed code loads nothing external. CSV exports neutralise spreadsheet formula injection (cells starting with `= + - @`).
-
-## Tech stack
-
-Next.js 16 (App Router, Turbopack) · TypeScript · Tailwind CSS 4 · shadcn/ui (Base UI) · Lucide · libphonenumber-js · qrcode · papaparse · next-themes · sonner.
-
-Flag SVGs in `public/flags` come from [country-flag-icons](https://gitlab.com/catamphetamine/country-flag-icons) (MIT) and are served locally.
-
-## Development
-
-Requires Node.js 20.9+ (tested with Node 22).
-
-```bash
-npm install
-npm run dev          # http://localhost:3000
-```
-
-Quality checks:
-
-```bash
-npm run lint         # ESLint (next/core-web-vitals + TypeScript)
-npm run typecheck    # tsc --noEmit
-npm run build        # production build
-npm run check        # all three
-```
-
-## Configuration
-
-Copy `.env.example` to `.env.local` and set your public URL. It's used for canonical URLs, Open Graph tags, `sitemap.xml` and `robots.txt`:
-
-```
-NEXT_PUBLIC_SITE_URL=https://your-domain.com
-```
-
-It's read at build time, so set it in your host's environment before building.
-
-## Deployment
-
-Every route is prerendered as static content, so you can deploy either as a Node app or as plain static files.
-
-### Vercel (simplest)
-
-1. Push the repo to GitHub/GitLab/Bitbucket and import it in Vercel.
-2. Framework preset: Next.js (auto-detected). No build settings to change.
-3. Add `NEXT_PUBLIC_SITE_URL` under Project → Settings → Environment Variables.
-4. Deploy.
-
-### Any static host (Netlify, Cloudflare Pages, GitHub Pages, S3, nginx)
-
-```bash
-npm run build:static   # writes plain HTML/CSS/JS to ./out
-```
-
-On Windows PowerShell, use `$env:STATIC_EXPORT="1"; npm run build` (the npm script uses POSIX env syntax).
-
-`scripts/fix-export.mjs` runs after every `npm run build` (npm `postbuild`). Next.js 16 writes the per-segment link-prefetch files into nested folders when the build runs on Windows, which makes in-site link clicks request files that are not there. The script renames them to the file names the browser asks for. It does nothing on macOS and Linux, where the export is already correct.
-
-Then upload `out/`:
-
-- **Netlify**: build command `npm run build:static`, publish directory `out`.
-- **Cloudflare Pages**: build command `npm run build:static`, output directory `out`.
-- **GitHub Pages**: publish `out/` with an Actions workflow. If the site lives under a sub-path (`user.github.io/chatlink`), add `basePath: "/chatlink"` to `next.config.ts`.
-- **nginx / Apache / S3**: serve `out/` as the web root. Pages are emitted as `bulk.html` etc.; for clean URLs use `try_files $uri $uri.html $uri/ =404;` (nginx) or enable "index/extension" rewrites on your host.
-
-### Node server (VPS, Docker, Render, Railway)
-
-```bash
+```sh
 npm ci
-npm run build
-npm start            # serves on port 3000 (set PORT to change)
+npm run dev        # http://localhost:3000
+npm run lint
+npm run typecheck
+npm test           # numbers as a dozen countries write them, codes through another decoder, files, opening hours
+STATIC_EXPORT=1 npm run build      # writes the site to out/
+npm run e2e        # the built site in a browser
 ```
 
-## Project structure
+Set `NEXT_PUBLIC_SITE_URL` to the address the site will have: it is used for link previews and the site map. The workflow on `main` builds both designs and publishes them together.
 
-```
-src/
-  app/                  routes, metadata, sitemap, robots, manifest
-  components/
-    tool/               generator, QR, bulk, button, card, templates, saved links
-    ui/                 shadcn/ui components
-  lib/
-    phone.ts            parsing & validation (libphonenumber-js)
-    whatsapp.ts         wa.me link building/parsing
-    qr.ts               QR matrix → SVG/PNG
-    embed.ts            website button code generator
-    card.ts             HTML contact card generator
-    csv.ts              CSV parse/export
-    links.ts, storage.ts, preferences.ts   localStorage stores
-    templates.ts        message templates
-public/flags/           local country flag SVGs
-```
+## Privacy
 
-## Disclaimer
+Everything happens in the browser. Numbers, messages, lists and pictures are not sent anywhere, and there is no analytics. The only cookie remembers which design you have chosen. The link you are working on, your list and your saved links are kept in the browser's storage and can be cleared on the privacy page. The code for a website, the card and the QR codes hold the `wa.me` link itself: nothing in them leads to this site, so they keep working without it.
 
-ChatLink is independent and not affiliated with, endorsed by or sponsored by WhatsApp or Meta Platforms, Inc. WhatsApp is a trademark of its owner.
+Flags come from [country-flag-icons](https://gitlab.com/catamphetamine/country-flag-icons) (MIT).

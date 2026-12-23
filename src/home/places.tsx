@@ -30,7 +30,7 @@ export function Places() {
   const { work } = useWork();
   const view = useLink(useMessage());
   const drawing = useDrawing(view.url, work.look);
-  const number = view.phone?.international || `+${view.digits}`;
+  const number = view.written;
   const color = safeColor(work.button.color, buttonSeed.color);
   if (!drawing) return null;
   return (

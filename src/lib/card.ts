@@ -107,6 +107,22 @@ function folded(line: string): string {
   return [...out, current].join("\r\n");
 }
 
+/** Letters that do not fall apart into a letter and its sign. */
+const plainly: Record<string, string> = { ß: "ss", æ: "ae", œ: "oe", ø: "o", ł: "l", đ: "d", ı: "i" };
+
+/** The name of the card's file. It becomes part of an address on the web, so it holds small Latin letters, digits and dashes only. */
+export function cardFile(name: string): string {
+  const plain = name
+    .normalize("NFKD")
+    .replace(/\p{M}+/gu, "")
+    .toLowerCase()
+    .replace(/[ßæœøłđı]/g, (letter) => plainly[letter])
+    .replace(/[^a-z0-9]+/g, "-")
+    .slice(0, 48)
+    .replace(/^-+|-+$/g, "");
+  return `${plain || "contact-card"}.html`;
+}
+
 /** vCard 3.0, which old and new address books read. */
 export function makeContact(card: CardInput): string {
   const name = card.name.trim() || card.company.trim() || t("Your name");

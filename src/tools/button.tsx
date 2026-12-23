@@ -412,7 +412,7 @@ export function ButtonTool() {
           </dl>
         </>
       }
-      phone={<CustomerPhone message={message} name="Santos Bakery" number={view.phone?.international || `+${view.digits}`} answer={answerTo(false)} />}
+      phone={<CustomerPhone message={message} name="Santos Bakery" number={view.written} answer={answerTo(false)} />}
     />
   );
 }

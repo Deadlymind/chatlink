@@ -33,7 +33,7 @@ describe("numbers as people write them", () => {
     // Other countries, other habits.
     ["+44 (0)20 7946 0958", "US", "442079460958"],
     ["020 7946 0958", "GB", "442079460958"],
-    ["07700 900123", "GB", "447700900123"],
+    ["07400 123456", "GB", "447400123456"],
     ["(202) 555-0143", "US", "12025550143"],
     ["1-202-555-0143", "US", "12025550143"],
     ["202.555.0143", "CA", "12025550143"],
@@ -84,6 +84,10 @@ describe("numbers as people write them", () => {
     expect(analyzePhone("01481 960194", "GG").country).toBe("GG");
   });
 
+  it("asks to look twice at digits that no operator gives out", () => {
+    // Kept free for films, so nobody can be reached there.
+    expect(analyzePhone("07700 900123", "GB")).toMatchObject({ digits: "447700900123", status: "possible", message: expect.stringContaining("Double-check") });
+  });
   it("tells a landline from a mobile, where a country tells them apart", () => {
     expect(analyzePhone("020 7946 0958", "GB").landline).toBe(true);
     expect(analyzePhone("07700 900123", "GB").landline).toBeFalsy();

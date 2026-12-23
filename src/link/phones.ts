@@ -82,16 +82,16 @@ export function useHomeCountry(): CountryCode {
 }
 
 /** Numbers that the authorities of these countries keep free for films and examples. Nobody can be called there. */
-const examples: Record<CountryCode, readonly [digits: string, national: string]> = {
-  US: ["12025550143", "202 555 0143"],
-  CA: ["14165550143", "416 555 0143"],
-  GB: ["442079460958", "020 7946 0958"],
-  DE: ["493023125012", "030 23125012"],
-  FR: ["33199001234", "01 99 00 12 34"],
-  AU: ["61491570156", "0491 570 156"],
+const examples: Record<CountryCode, readonly [international: string, national: string]> = {
+  US: ["+1 202 555 0143", "202 555 0143"],
+  CA: ["+1 416 555 0143", "416 555 0143"],
+  GB: ["+44 20 7946 0958", "020 7946 0958"],
+  DE: ["+49 30 23125012", "030 23125012"],
+  FR: ["+33 1 99 00 12 34", "01 99 00 12 34"],
+  AU: ["+61 491 570 156", "0491 570 156"],
 };
-export const exampleOf = (country: CountryCode): { digits: string; national: string } | null => {
+export const exampleOf = (country: CountryCode): { digits: string; international: string; national: string } | null => {
   const found = examples[country];
-  return found ? { digits: found[0], national: found[1] } : null;
+  return found ? { digits: found[0].replace(/\D/g, ""), international: found[0], national: found[1] } : null;
 };
 export const exampleCountries: readonly CountryCode[] = Object.keys(examples);
