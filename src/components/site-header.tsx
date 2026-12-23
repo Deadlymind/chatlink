@@ -12,7 +12,8 @@ import { TOOLS } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 export function SiteHeader() {
-  const pathname = usePathname();
+  // Pages end in a slash ("/bulk/"), the entries of the menu don't.
+  const pathname = usePathname().replace(/(.)\/$/, "$1");
   const [open, setOpen] = useState(false);
   const [openedAt, setOpenedAt] = useState(pathname);
 

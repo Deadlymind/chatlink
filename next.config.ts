@@ -7,6 +7,8 @@ const staticExport = process.env.STATIC_EXPORT === "1";
 const nextConfig: NextConfig = {
   ...(staticExport ? { output: "export" as const, images: { unoptimized: true } } : {}),
   poweredByHeader: false,
+  // Both designs share one address: /links/ is a folder in each of them.
+  trailingSlash: true,
   turbopack: {
     rules: {
       "*.css": {
