@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { DesignNote } from "@/design/DesignSwitch";
 import { site } from "@/lib/site";
 import "../text.css";
 import { ClearWork } from "./clear";
@@ -39,7 +40,8 @@ export default function PrivacyPage() {
       <section className="asked" aria-labelledby="network">
         <h2 id="network">What goes over the network</h2>
         <div className="kept">
-          <p>The files of this site come from its web server, which sees the address your request comes from, like every web server. Nothing is added to that: no analytics, no cookies, no fonts or scripts from other companies.</p>
+          <p>The files of this site come from its web server, which sees the address your request comes from, like every web server. Nothing is added to that: no analytics, no tracking or advertising cookies, no fonts or scripts from other companies.</p>
+          <DesignNote />
           <p>When you open a chat, your browser goes to wa.me. From there on it is a matter between you and WhatsApp, which then knows the number and the words of that link.</p>
           <p>“Send to…” opens another Loadout app in a new tab and hands the file over inside your browser. It is not uploaded.</p>
         </div>

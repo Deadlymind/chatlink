@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
-import "../text.css";
+import { topics } from "@/lib/faq";
+import { Questions, QuestionsData } from "@/parts/questions";
+import { ButtonTool } from "@/tools/button";
 
 export const metadata: Metadata = {
   title: "WhatsApp Chat Button for Websites — Free Embed Code",
@@ -7,12 +9,17 @@ export const metadata: Metadata = {
   alternates: { canonical: "/website-button/" },
 };
 
+const { items } = topics.find(({ id }) => id === "button") as (typeof topics)[number];
+
 export default function Page() {
   return (
-    <main id="main" className="text">
-      <div className="text-head">
-        <h1>WhatsApp button for your website</h1>
-      </div>
+    <main id="main">
+      <QuestionsData items={items} />
+      <ButtonTool />
+      <section className="asked" aria-labelledby="asked">
+        <h2 id="asked">Before it goes online</h2>
+        <Questions items={items} />
+      </section>
     </main>
   );
 }

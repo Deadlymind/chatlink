@@ -34,7 +34,8 @@ function Verdict({ view: { phone, state, country }, id }: { view: NumberProps["v
   let tone = "";
   if (state === "ready" && phone) {
     tone = phone.status === "valid" ? "good" : "doubt";
-    text = phone.status === "valid" && phone.country && phone.country !== country ? t("Detected country: {country}", { country: countryName(phone.country, language) }) : t(phone.message);
+    if (phone.status === "valid" && phone.country && phone.country !== country) text = t("Detected country: {country}", { country: countryName(phone.country, language) });
+    else text = phone.landline ? t("Valid landline number. On WhatsApp it only works with the Business app.") : t(phone.message);
   } else if (state === "unfinished" && phone) {
     text = t(phone.message);
     tone = isShort(phone) ? "" : "doubt";

@@ -1,5 +1,6 @@
 .link-fields {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 32px;
   min-width: 0;
 }
@@ -18,6 +19,18 @@
   background: #ffe07a;
   color: #0d2e22;
 }
-.link-fields .link-btn {
+.link-fields > .link-btn {
+  justify-self: start;
   margin-top: -14px;
+}
+.tool-number .link-btn {
+  margin-top: 18px;
+}
+.number-bubble.small {
+  padding: 10px 14px 12px;
+  border-radius: 20px;
+  background: var(--ground);
+}
+.number-bubble.small .country {
+  background: var(--paper);
 }

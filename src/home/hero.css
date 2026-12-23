@@ -9,6 +9,7 @@
 .hero-write {
   grid-area: write;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   min-width: 0;
 }
@@ -201,7 +202,7 @@
     background: var(--ground);
     border-top: 2px solid var(--line);
   }
-  :root:has(.bar) {
+  :root:has(.link-actions) {
     --k-toast-bottom: 92px;
   }
   .link-actions .btn {

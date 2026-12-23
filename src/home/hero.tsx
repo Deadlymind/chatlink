@@ -5,6 +5,7 @@ import { useState } from "react";
 import { t } from "@/i18n";
 import { copy, fileName, save, SendMenu, useCommands } from "@/kit";
 import { KeepLink, RecentLinks } from "@/link/keep";
+import { useStart } from "@/link/query";
 import { UndoButtons } from "@/link/undo";
 import { isReal, useLink, useMessage, useNumber, useWork } from "@/link/work";
 import { sample, withFill } from "@/lib/templates";
@@ -21,7 +22,6 @@ import { answerTo } from "@/tools/answer";
 import { codePng, codeSvg, nameOf, textFile } from "@/tools/export";
 import { Doubts, LookControls } from "@/tools/look";
 import { useLocale } from "@/use-locale";
-import { useStart } from "./start";
 import "./hero.css";
 
 const areas = ["number", "words", "keep", "look"] as const;
@@ -153,7 +153,7 @@ export function Hero() {
 
       <div className="hero-link">
         <Ribbon parts={view.parts} lit={lit} onLight={setLit} />
-        <div className="link-actions bar">
+        <div className="link-actions">
           <button type="button" className="btn go big" onClick={copyLink}>
             Copy link
           </button>

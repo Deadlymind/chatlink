@@ -1,0 +1,130 @@
+/* A list and what to do with it: two columns are enough. */
+@media (min-width: 821px) {
+  .links-desk {
+    grid-template: "head head" auto "stage side" auto "controls side" 1fr / minmax(0, 1fr) minmax(290px, 340px);
+  }
+  .links-desk .desk-stage {
+    position: static;
+  }
+}
+.links-tools > .field {
+  flex: 0 1 190px;
+}
+.links-tools > .find {
+  flex: 1 1 240px;
+  align-self: end;
+}
+.links-marked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 8px 18px;
+  border-radius: 24px;
+  background: var(--yellow);
+  color: var(--on-yellow);
+}
+.links-marked > p {
+  margin-inline-end: auto;
+  font-weight: 800;
+}
+.links-marked .btn.paper {
+  border-color: #0d2e22;
+  background: transparent;
+  color: #0d2e22;
+}
+.links-marked .btn.paper:hover {
+  background: #0d2e22;
+  color: #ffe07a;
+}
+.links-move,
+.links-clear {
+  display: grid;
+  gap: 12px;
+}
+.links-move .link-btn,
+.links-clear .link-btn {
+  justify-self: start;
+}
+.links-clear h2 {
+  font-size: 24px;
+}
+.list-ask h3 {
+  font-size: 24px;
+}
+
+/* The face of a link is the box to choose it. */
+.face-box {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  align-self: start;
+  width: 62px;
+  height: 74px;
+  cursor: pointer;
+}
+.face-box input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.face-box .face {
+  width: 46px;
+  height: 46px;
+  border-radius: 23px;
+  font-size: 17px;
+  font-weight: 800;
+}
+.face-box:hover .face {
+  outline: 3px solid var(--ink);
+  outline-offset: -3px;
+}
+.face-box input:checked + .face {
+  background: var(--green);
+  color: var(--on-green);
+}
+.face-box input:focus-visible + .face {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+.person-head.faceless {
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding-inline-start: 4px;
+}
+.person-head.faceless .person-words {
+  grid-column: 1 / -1;
+}
+.kept-words {
+  --r: 22px;
+  --tail: 16px;
+  margin-bottom: 14px;
+  padding: 12px 18px;
+  overflow-wrap: anywhere;
+  background: var(--yellow);
+  color: var(--on-yellow);
+}
+.kept-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 14px;
+}
+.kept-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 18px;
+}
+@container (max-width: 600px) {
+  .person-head.faceless .person-name,
+  .person-head.faceless .person-number {
+    grid-column: 1 / -1;
+  }
+  .face-box {
+    width: 58px;
+  }
+}

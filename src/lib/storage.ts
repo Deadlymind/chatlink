@@ -65,7 +65,16 @@ export function createLocalStore<T>(key: string, fallback: T, read: (stored: unk
   return { get, set, use: (): T => useSyncExternalStore(listen, get, () => fallback) };
 }
 
-/** What an old version of the app stored under a key, or null. */
+const never = () => () => undefined;
+/** False on the server and in the first picture: there nobody knows yet what is stored. */
+export const useStored = (): boolean =>
+  useSyncExternalStore(
+    never,
+    () => true,
+    () => false,
+  );
+
+/** What the classic design has stored under a key, or null. */
 export function readOld(key: string): unknown {
   try {
     return JSON.parse(window.localStorage.getItem(key) ?? "null");

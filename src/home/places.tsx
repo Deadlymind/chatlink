@@ -22,7 +22,7 @@ function Printed({ job, drawing, number, label }: { job: Job; drawing: Drawing; 
 
 const door: Job = { ...defaultJob, kind: "sticker", cut: "bubble", scheme: "yellow" };
 const tent: Job = { ...defaultJob, kind: "tent", scheme: "green" };
-const strip: Job = { ...defaultJob, kind: "strip", scheme: "mint", strip: 170 };
+const strip: Job = { ...defaultJob, kind: "strip", scheme: "mint", strip: 112 };
 
 /** Four places for the link, each drawn by the tool that makes it, with whatever stands in the bubbles above. */
 export function Places() {

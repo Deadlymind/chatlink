@@ -108,7 +108,7 @@ export function CountryPicker({ value, onPick }: { value: CountryCode; onPick: (
       label={t("All countries")}
       className="country-pop"
       button={(opener) => (
-        <button type="button" className="country" {...opener} aria-label={t("Country: {country} (+{code}). Change country", { country: name, code: dialOf(value) })}>
+        <button type="button" className="country" {...opener} aria-label={`+${dialOf(value)}, ${name}. ${t("Change country")}`}>
           <Flag code={value} />
           <span dir="ltr" translate="no">
             +{dialOf(value)}

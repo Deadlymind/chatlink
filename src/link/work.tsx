@@ -1,16 +1,16 @@
 "use client";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { t } from "@/i18n";
-import { type Draft, toast, useDraft, useHistory } from "@/kit";
+import { type Draft, toast, useClassicWork, useDraft, useHistory } from "@/kit";
 import { type CountryCode, dialOf } from "@/lib/countries";
-import { rememberCountry, type SavedLink } from "@/lib/links";
+import { latinDigits } from "@/lib/digits";
+import { rememberCountry, type SavedLink, takeClassicLinks } from "@/lib/links";
 import type { PhoneResult } from "@/lib/phone";
-import { readOld } from "@/lib/storage";
 import { wordsOf } from "@/lib/templates";
 import { buildWaLink, type LinkParts, linkParts } from "@/lib/whatsapp";
 import { useLocale } from "@/use-locale";
 import { exampleOf, useHomeCountry, usePhone } from "./phones";
-import { type Area, fresh, fromFirstVersion, type Own, readWork, type Work } from "./seeds";
+import { type Area, classicPart, classicWork, fresh, isUntouched, type Own, type Part, readWork, withClassic, type Work } from "./seeds";
 
 /**
  * One piece of work that all tools share: the number, the words, how the code looks, and the settings of
@@ -36,7 +36,7 @@ export type WorkTools = {
 const Shared = createContext<WorkTools | null>(null);
 
 export function WorkProvider({ children }: { children: ReactNode }) {
-  const { value: work, set, amend, undo: back, redo: forth, canUndo, canRedo, reset } = useHistory<Work>(fresh, 120);
+  const { value: work, set, undo: back, redo: forth, canUndo, canRedo, reset } = useHistory<Work>(fresh, 120);
   /** The parts that were taken back, latest last. */
   const [taken, setTaken] = useState<readonly Area[]>([]);
   /** From the first change on, everything is kept: also the way back to the beginning. */
@@ -51,22 +51,6 @@ export function WorkProvider({ children }: { children: ReactNode }) {
   );
   const draft = useDraft<Work>("work", begun ? work : null, (stored) => bring(readWork(stored)));
 
-  // The first version kept button and card in localStorage. Once, when there is no work of this version yet, it moves in.
-  const looked = useRef(false);
-  useEffect(() => {
-    if (!draft.ready || looked.current) return;
-    looked.current = true;
-    if (draft.savedAt !== null) return;
-    const old = fromFirstVersion(readOld("chatlink:button:v1"), readOld("chatlink:card:v1"));
-    if (!old) return;
-    amend((now) => ({
-      ...now,
-      button: now.button === fresh.button && old.button ? old.button : now.button,
-      card: now.card === fresh.card && old.card ? old.card : now.card,
-      ...(now.phone === "" && now.country === null && old.phone ? { phone: old.phone, country: old.country ?? null } : {}),
-    }));
-  }, [draft.ready, draft.savedAt, amend]);
-
   const change = useCallback<WorkTools["change"]>(
     (area, next, label) => {
       setBegun(true);
@@ -75,16 +59,24 @@ export function WorkProvider({ children }: { children: ReactNode }) {
     },
     [set],
   );
+  // A message keeps its button for a while, and "Undo" in it has to know what is there now, not what was there then.
+  const latest = useRef({ canUndo, canRedo, area: work.area });
+  useEffect(() => {
+    latest.current = { canUndo, canRedo, area: work.area };
+  });
   const undo = useCallback(() => {
-    if (!canUndo) return;
-    setTaken((list) => [...list, work.area]);
+    if (!latest.current.canUndo) return;
+    const { area } = latest.current;
+    setTaken((list) => [...list, area]);
     back();
-  }, [back, canUndo, work.area]);
+  }, [back]);
   const redo = useCallback(() => {
-    if (!canRedo) return;
+    if (!latest.current.canRedo) return;
     setTaken((list) => list.slice(0, -1));
     forth();
-  }, [forth, canRedo]);
+  }, [forth]);
+
+  useEffect(takeClassicLinks, []);
 
   const { forget } = draft;
   const clear = useCallback(() => {
@@ -106,6 +98,18 @@ export function useWork(): WorkTools {
   const tools = useContext(Shared);
   if (!tools) throw new Error("useWork outside of WorkProvider");
   return tools;
+}
+
+/** For the page of the button, or of the card: follows the one that somebody has made in the classic design. */
+export function useClassicPart(part: Part): void {
+  const { work, change, draft } = useWork();
+  const usual = useHomeCountry();
+  useClassicWork(part, {
+    ready: draft.ready,
+    empty: isUntouched(work, part),
+    read: () => classicWork(part, localStorage.getItem(classicPart[part])),
+    open: (text) => change(part, (now) => withClassic(now, part, text, usual)),
+  });
 }
 
 /**
@@ -130,8 +134,9 @@ export type LinkView = {
 /** The digits as far as they can be told, for showing a link that is still being typed. */
 function digitsSoFar(typed: string, country: CountryCode, phone: PhoneResult | null): string {
   if (phone?.digits) return phone.digits;
-  const digits = typed.replace(/\D/g, "");
-  if (/^\s*\+/.test(typed)) return digits;
+  const plain = latinDigits(typed);
+  const digits = plain.replace(/\D/g, "");
+  if (/^[^\d+]*\+/.test(plain)) return digits;
   return digits.startsWith("00") ? digits.slice(2) : dialOf(country) + digits.replace(/^0/, "");
 }
 

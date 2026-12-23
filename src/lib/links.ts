@@ -1,13 +1,18 @@
 "use client";
-import { t } from "@/i18n";
+import { locale, t } from "@/i18n";
+import { fromClassic } from "@/kit";
 import type { Table } from "./csv";
 import { type CountryCode, isCountryCode } from "./countries";
+import { digitsOf, latinDigits } from "./digits";
 import type { PhoneResult } from "./phone";
-import { guessColumns } from "./rows";
-import { createLocalStore, newId } from "./storage";
+import { guessColumns, numberIn } from "./rows";
+import { createLocalStore, newId, readOld } from "./storage";
 import { buildWaLink } from "./whatsapp";
 
-/** The links somebody keeps. They are stored under the same name and in the same shape as in the first version. */
+/**
+ * The links somebody keeps. The classic design of this app has a list of its own under another name. This one
+ * takes over what is news there and never writes to it.
+ */
 export type SavedLink = {
   id: string;
   label: string;
@@ -19,36 +24,71 @@ export type SavedLink = {
   url: string;
   createdAt: number;
   updatedAt: number;
-  /** Missing in the first version, and in every link outside a folder. */
+  /** Missing in every link outside a folder. */
   folder?: string;
+  /** The entry of the classic design it came from, and when that was changed last. */
+  classic?: { id: string; at: number };
 };
-export type NewLink = Omit<SavedLink, "id" | "createdAt" | "updatedAt">;
+export type NewLink = Omit<SavedLink, "id" | "createdAt" | "updatedAt" | "classic">;
 export const mostLinks = 500;
 
 const text = (value: unknown): string => (typeof value === "string" ? value : "");
 const time = (value: unknown): number => (typeof value === "number" && Number.isFinite(value) ? value : 0);
 
-/** Reads what is stored, from any version. An entry without a number is no link; everything else can be missing. */
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
+
+/** Reads what is stored, by this design or the classic one. An entry without a number is no link; everything else can be missing. */
 export function readLinks(stored: unknown): SavedLink[] {
   if (!Array.isArray(stored)) return [];
   const seen = new Set<string>();
-  return stored.flatMap((entry: unknown): SavedLink[] => {
-    if (typeof entry !== "object" || entry === null) return [];
-    const one = entry as Partial<Record<keyof SavedLink, unknown>>;
+  return stored.flatMap((one: unknown, at): SavedLink[] => {
+    if (!isObject(one)) return [];
     const digits = text(one.digits).replace(/\D/g, "");
     if (!digits || !isCountryCode(one.country)) return [];
-    const id = text(one.id);
-    const unique = id && !seen.has(id) ? id : newId();
+    // The same entry has to get the same name every time, or it would look like news.
+    let unique = text(one.id) || `link-${at}`;
+    while (seen.has(unique)) unique += `-${at}`;
     seen.add(unique);
     const message = text(one.message);
     const folder = text(one.folder).trim();
-    return [{ id: unique, label: text(one.label), country: one.country, phoneInput: text(one.phoneInput) || `+${digits}`, digits, message, url: buildWaLink(digits, message), createdAt: time(one.createdAt), updatedAt: time(one.updatedAt) || time(one.createdAt), ...(folder ? { folder } : {}) }];
+    return [{ id: unique, label: text(one.label), country: one.country, phoneInput: text(one.phoneInput) || `+${digits}`, digits, message, url: buildWaLink(digits, message), createdAt: time(one.createdAt), updatedAt: time(one.updatedAt) || time(one.createdAt), ...(folder ? { folder } : {}), ...(isObject(one.classic) ? { classic: { id: text(one.classic.id), at: time(one.classic.at) } } : {}) }];
   });
 }
 
-const store = createLocalStore<SavedLink[]>("chatlink:links:v1", [], readLinks);
+const store = createLocalStore<SavedLink[]>("chatlink:new:links", [], readLinks);
 export const useSavedLinks = store.use;
 export const savedLinks = store.get;
+
+/** Where the classic design keeps its links and the country chosen last. This one only reads there. */
+export const classicPlaces = ["chatlink:links:v1", "chatlink:country"] as const;
+
+/**
+ * Brings links over from the classic design. One that nobody has changed here gives way to its newer version.
+ * If it was changed on both sides, both stay. `left` counts those that found no room.
+ */
+export function withNews(links: readonly SavedLink[], news: readonly SavedLink[]): { links: SavedLink[]; left: number } {
+  const next = [...links];
+  const added: SavedLink[] = [];
+  let left = 0;
+  for (const one of news) {
+    const arrived: SavedLink = { ...one, classic: { id: one.id, at: one.updatedAt } };
+    const untouched = next.findIndex(({ classic, updatedAt }) => classic?.id === one.id && classic.at === updatedAt);
+    if (untouched >= 0) {
+      const { id, folder } = next[untouched];
+      next[untouched] = { ...arrived, id, ...(folder ? { folder } : {}) };
+    } else if (next.length + added.length >= mostLinks) left += 1;
+    else added.push(next.some(({ id }) => id === one.id) ? { ...arrived, id: newId() } : arrived);
+  }
+  return { links: [...added, ...next], left };
+}
+/** Looks for links that were saved or changed in the classic design since the last time. */
+export function takeClassicLinks(): void {
+  const { news, taken } = fromClassic("links", readLinks(readOld(classicPlaces[0])));
+  if (!news.length) return;
+  const { links, left } = withNews(store.get(), news);
+  // Without room for all of them they stay news, and come when there is some.
+  if (store.set(links) && !left) taken();
+}
 
 /** Saves a new link or a changed one. Null when all places are taken: links already there are never dropped. */
 export function saveLink(link: NewLink, id?: string | null): SavedLink | null {
@@ -77,12 +117,26 @@ export function addLinks(items: readonly NewLink[]): SavedLink[] {
   return made;
 }
 
+/** Those that are not in the list yet: whoever opens the same file twice must not get everything twice. */
+export function onlyNew(items: readonly NewLink[], links: readonly SavedLink[]): NewLink[] {
+  const seen = new Set<string>();
+  const same = ({ label, digits, message }: NewLink) => JSON.stringify([label.trim(), digits, message]);
+  for (const link of links) seen.add(same(link));
+  return items.filter((item) => {
+    const key = same(item);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 export function duplicateLink(id: string): SavedLink | null {
   const links = store.get();
   const at = links.findIndex((one) => one.id === id);
   if (at < 0 || links.length >= mostLinks) return null;
   const now = Date.now();
-  const made = { ...links[at], id: newId(), label: t("{label} (copy)", { label: links[at].label || t("Link") }), createdAt: now, updatedAt: now };
+  const made: SavedLink = { ...links[at], id: newId(), label: t("{label} (copy)", { label: links[at].label || t("Link") }), createdAt: now, updatedAt: now };
+  delete made.classic;
   store.set([...links.slice(0, at), made, ...links.slice(at)]);
   return made;
 }
@@ -132,23 +186,23 @@ export function moveBack(before: ReadonlyMap<string, string>): void {
   );
 }
 
-export const foldersOf = (links: readonly SavedLink[]): string[] => [...new Set(links.flatMap(({ folder }) => (folder ? [folder] : [])))].sort((a, b) => a.localeCompare(b));
+export const foldersOf = (links: readonly SavedLink[]): string[] => [...new Set(links.flatMap(({ folder }) => (folder ? [folder] : [])))].sort((a, b) => a.localeCompare(b, locale()));
 
 export type Order = "newest" | "changed" | "name";
 /** Searches names, numbers, words and folders. A query of digits only looks at numbers from three digits on, so that "2" does not find everything. */
 export function pickLinks(links: readonly SavedLink[], query: string, folder: string | null, order: Order): SavedLink[] {
   const plain = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-  const wanted = plain(query.trim());
-  const digits = /^[+\d\s()./-]+$/.test(wanted) ? wanted.replace(/\D/g, "").replace(/^0+/, "") : "";
+  const wanted = plain(latinDigits(query).trim());
+  const digits = /^[+\d\s()./-]+$/.test(wanted) ? digitsOf(wanted).replace(/^0+/, "") : "";
   const words = wanted.split(/\s+/).filter(Boolean);
   const found = links.filter((link) => {
     if (folder !== null && (link.folder ?? "") !== folder) return false;
     if (!wanted) return true;
-    if (digits && link.digits.includes(digits)) return true;
-    const all = plain(`${link.label} ${link.message} ${link.folder ?? ""}`);
+    if (digits.length >= 3 && link.digits.includes(digits)) return true;
+    const all = plain(latinDigits(`${link.label} ${link.message} ${link.folder ?? ""}`));
     return words.every((word) => all.includes(word));
   });
-  if (order === "name") return found.sort((a, b) => (a.label || a.digits).localeCompare(b.label || b.digits, undefined, { numeric: true }));
+  if (order === "name") return found.sort((a, b) => (a.label || a.digits).localeCompare(b.label || b.digits, locale(), { numeric: true }));
   return order === "changed" ? found.sort((a, b) => b.updatedAt - a.updatedAt) : found;
 }
 
@@ -156,8 +210,8 @@ export const linksHead = ["name", "folder", "country", "e164", "message", "whats
 export const linksRows = (links: readonly SavedLink[]): string[][] =>
   links.map(({ label, folder, country, digits, message, url, createdAt, updatedAt }) => [label, folder ?? "", country, `+${digits}`, message, url, new Date(createdAt).toISOString(), new Date(updatedAt).toISOString()]);
 
-/** Links from a table, also one that this app or its first version wrote. Rows without a usable number are counted. */
-export function linksFrom(table: Table, usual: CountryCode, analyze: (raw: string, country: CountryCode) => PhoneResult): { links: NewLink[]; skipped: number } {
+/** Links from a table, also one that this app wrote in either design. Rows without a usable number are counted. */
+export function linksFrom(table: Table, usual: CountryCode, analyze: (raw: string, country: CountryCode) => PhoneResult, language?: string): { links: NewLink[]; skipped: number } {
   const map = guessColumns(table);
   const urlAt = table.head.findIndex((name) => /^(?:whatsapp_link|link|url)$/i.test(name));
   let skipped = 0;
@@ -165,9 +219,9 @@ export function linksFrom(table: Table, usual: CountryCode, analyze: (raw: strin
     const cell = (at: number | undefined) => (at === undefined || at < 0 ? "" : (row[at] ?? "").trim());
     const url = cell(urlAt);
     const inUrl = /wa\.me\/(\d{6,})(?:\?text=([^&#]*))?/.exec(url);
-    const input = cell(map.phone) || (inUrl ? `+${inUrl[1]}` : "");
-    const code = cell(map.country).toUpperCase();
-    const phone = analyze(input, isCountryCode(code) ? code : usual);
+    const { raw, country } = numberIn(row, map, usual, language);
+    const input = raw || (inUrl ? `+${inUrl[1]}` : "");
+    const phone = analyze(input, country);
     if (phone.status !== "valid" && phone.status !== "possible") {
       skipped += 1;
       return [];
@@ -181,17 +235,24 @@ export function linksFrom(table: Table, usual: CountryCode, analyze: (raw: strin
       }
     }
     const folder = cell(map.folder);
-    return [{ label: cell(map.name), country: phone.country ?? usual, phoneInput: phone.international || input, digits: phone.digits, message: words, url: buildWaLink(phone.digits, words), ...(folder ? { folder } : {}) }];
+    return [{ label: cell(map.name), country: phone.country ?? country, phoneInput: phone.international || input, digits: phone.digits, message: words, url: buildWaLink(phone.digits, words), ...(folder ? { folder } : {}) }];
   });
   return { links, skipped };
 }
 
 /** The country chosen last, for the next number. */
-const country = createLocalStore<string | null>("chatlink:country", null, (stored) => (isCountryCode(stored) ? stored : null));
+const asCountry = (stored: unknown): CountryCode | null => (isCountryCode(stored) ? stored : null);
+const country = createLocalStore<CountryCode | null>("chatlink:new:country", null, asCountry);
+const classicCountry = createLocalStore<CountryCode | null>(classicPlaces[1], null, asCountry);
 export const rememberCountry = (code: CountryCode): void => {
   if (country.get() !== code) country.set(code);
 };
-export const useLastCountry = country.use;
+/** Chosen here, or else in the classic design. */
+export function useLastCountry(): CountryCode | null {
+  const here = country.use();
+  const there = classicCountry.use();
+  return here ?? there;
+}
 /** Forgets it, and gives it back for Undo. */
 export function forgetCountry(): CountryCode | null {
   const last = country.get();

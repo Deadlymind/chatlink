@@ -1,50 +1,58 @@
 "use client";
 import { useEffect, useState } from "react";
 import { plural, t } from "@/i18n";
-import { asideOf, readKey, removeKeys, toast, writeKeys } from "@/kit";
+import { asideOf, earlyOf, readKey, removeKeys, toast, writeKeys } from "@/kit";
+import { classicPart } from "@/link/seeds";
 import { useWork } from "@/link/work";
-import { forgetCountry, putBack, rememberCountry, removeLinks, savedLinks, useSavedLinks } from "@/lib/links";
+import { classicPlaces, forgetCountry, putBack, rememberCountry, removeLinks, savedLinks, useSavedLinks } from "@/lib/links";
 import { useLocale } from "@/use-locale";
 
 /** Drafts beside the shared work. Open in two tabs, the version of the other one is kept too. */
 const names = ["bulk", "read"] as const;
-const places = names.flatMap((name) => [name, asideOf(name)]);
-/** What the first version of this app has left behind. */
-const oldKeys = ["chatlink:button:v1", "chatlink:card:v1"] as const;
-type Drafts = Readonly<Record<string, unknown>>;
+const places = names.flatMap((name) => [name, asideOf(name), earlyOf(name)]);
+/** What the classic design has stored. Nothing else in this design writes there: only this button says that it clears everything. */
+const classicKeys: readonly string[] = [...classicPlaces, ...Object.values(classicPart)];
+type Entry = readonly [key: string, value: unknown];
+type Kept = { drafts: readonly Entry[]; classic: readonly Entry[] };
+const nothingKept: Kept = { drafts: [], classic: [] };
+
+async function lookUp(): Promise<Kept> {
+  const drafts = await Promise.all(places.map(async (place) => [place, await readKey(place)] as const)).catch(() => []);
+  return {
+    drafts: drafts.filter(([, value]) => value !== undefined && value !== null),
+    classic: classicKeys.map((key) => [key, localStorage.getItem(key)] as const).filter(([, text]) => text !== null),
+  };
+}
 
 /** Shows what this browser has kept, and throws it away. */
 export function ClearWork() {
   useLocale();
   const { draft, clear, bring } = useWork();
   const links = useSavedLinks();
-  const [drafts, setDrafts] = useState<Drafts | null>(null);
+  const [kept, setKept] = useState<Kept | null>(null);
   useEffect(() => {
     let active = true;
-    Promise.all(places.map((place) => readKey(place)))
-      .catch(() => [])
+    void lookUp()
+      .catch(() => nothingKept)
       .then((found) => {
-        if (active) setDrafts(Object.fromEntries(places.flatMap((place, at) => (found[at] ? [[place, found[at]]] : []))));
+        if (active) setKept(found);
       });
     return () => {
       active = false;
     };
   }, []);
-  const known = drafts !== null && draft.ready;
-  const has = (name: string) => !!drafts && (name in drafts || asideOf(name) in drafts);
-  const nothing = known && draft.savedAt === null && !draft.pending && !links.length && !names.some(has);
+  const known = kept !== null && draft.ready;
+  const has = (name: string) => !!kept?.drafts.some(([place]) => place === name || place.startsWith(`${name}~`));
+  const nothing = known && draft.savedAt === null && !draft.pending && !links.length && !kept.drafts.length && !kept.classic.length;
 
   const clearAll = async () => {
+    const before = kept ?? nothingKept;
     const work = clear();
     const removed = removeLinks(new Set(savedLinks().map(({ id }) => id)));
     const country = forgetCountry();
-    const old = oldKeys.flatMap((key) => {
-      const text = localStorage.getItem(key);
-      localStorage.removeItem(key);
-      return text === null ? [] : [[key, text] as const];
-    });
+    for (const [key] of before.classic) localStorage.removeItem(key);
     await removeKeys(places).catch(() => undefined);
-    setDrafts({});
+    setKept(nothingKept);
     toast.success(t("Cleared your saved work"), {
       id: "cleared",
       action: {
@@ -53,9 +61,9 @@ export function ClearWork() {
           if (work) bring(work);
           putBack(removed);
           if (country) rememberCountry(country);
-          for (const [key, text] of old) localStorage.setItem(key, text);
-          void writeKeys(Object.entries(drafts ?? {})).then(
-            () => setDrafts(drafts),
+          for (const [key, text] of before.classic) localStorage.setItem(key, String(text));
+          void writeKeys(before.drafts).then(
+            () => setKept(before),
             () => undefined,
           );
         },
@@ -73,6 +81,7 @@ export function ClearWork() {
           {links.length ? <li>{plural(links.length, "{count} saved link", "{count} saved links")}</li> : null}
           {has("bulk") ? <li>{t("Your list under Bulk")}</li> : null}
           {has("read") ? <li>{t("The link you have pasted under Read a link")}</li> : null}
+          {kept.classic.length ? <li>{t("What you have saved in the classic design")}</li> : null}
         </ul>
       ) : null}
       <button type="button" className="btn paper" disabled={!known || nothing} onClick={() => void clearAll()}>

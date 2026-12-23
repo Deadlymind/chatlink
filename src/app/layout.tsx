@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { M_PLUS_Rounded_1c } from "next/font/google";
+import { DesignArrives } from "@/design/arrive";
 import { Arrive } from "@/kit/Arrive";
 import { site } from "@/lib/site";
 import { Footer } from "@/shell/footer";
@@ -7,7 +8,9 @@ import { Shell } from "@/shell/shell";
 import { LanguageRuntime } from "./language";
 import "./globals.css";
 
-const rounded = M_PLUS_Rounded_1c({ weight: ["400", "800"], subsets: ["latin"], display: "swap", variable: "--font-rounded" });
+// Asked for one by one: in a list with both, every slice of the second one would be loaded before anything is shown.
+const regular = M_PLUS_Rounded_1c({ weight: "400", subsets: ["latin"], display: "swap", variable: "--font-rounded" });
+const heavy = M_PLUS_Rounded_1c({ weight: "800", subsets: ["latin"], display: "swap", variable: "--font-heavy" });
 
 const card = { url: "/social/en.png", width: 1200, height: 630 };
 
@@ -31,7 +34,10 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" suppressHydrationWarning className={rounded.variable}>
+    <html lang="en" suppressHydrationWarning className={`${regular.variable} ${heavy.variable}`}>
+      <head>
+        <DesignArrives here="new" />
+      </head>
       <body>
         <Arrive />
         <Shell>

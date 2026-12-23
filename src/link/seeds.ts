@@ -6,7 +6,7 @@ import { inLanguage, type Words } from "@/lib/templates";
 import { defaultJob, type Job } from "@/print/pieces";
 import { defaultLook, type QrLook } from "@/qr/draw";
 
-/** What everybody starts with, what an older version left behind, and how both come together. */
+/** What everybody starts with, what the classic design has stored, and how both come together. */
 
 /** A number of its own for one tool. Without it, the number of the link counts. */
 export type Own = { country: CountryCode; phone: string };
@@ -95,10 +95,7 @@ function like<T extends object>(pattern: T, stored: unknown): T {
   return out as T;
 }
 const flags = (stored: Record<string, unknown>): Record<string, boolean> => (isObject(stored.edited) ? Object.fromEntries(Object.entries(stored.edited).filter((entry): entry is [string, boolean] => typeof entry[1] === "boolean")) : {});
-const ownFrom = (stored: Record<string, unknown>): Own | null => {
-  const given = isObject(stored.own) ? stored.own : { country: stored.country, phone: stored.phoneInput };
-  return typeof given.phone === "string" && given.phone.trim() && isCountryCode(given.country) ? { country: given.country, phone: given.phone } : null;
-};
+const ownFrom = ({ own }: Record<string, unknown>): Own | null => (isObject(own) && typeof own.phone === "string" && isCountryCode(own.country) ? { country: own.country, phone: own.phone } : null);
 const oneOf = <T extends string>(value: unknown, list: readonly T[], usual: T): T => (list.includes(value as T) ? (value as T) : usual);
 
 const person = (stored: unknown): Person[] => {
@@ -107,7 +104,7 @@ const person = (stored: unknown): Person[] => {
   return [{ name: text(stored.name), role: text(stored.role), phone: text(stored.phone), message: text(stored.message), country: isCountryCode(stored.country) ? stored.country : null }];
 };
 
-/** A button from storage: of this version, or of the first one, which knew neither people nor hours. */
+/** A button from storage, also one of the classic design, which knows neither people nor hours. */
 export function readButton(stored: unknown): ButtonWork {
   if (!isObject(stored)) return buttonSeed;
   const button = like(buttonSeed, stored);
@@ -126,7 +123,7 @@ export function readCard(stored: unknown): CardWork {
   return { ...like(cardSeed, stored), own: ownFrom(stored), edited: flags(stored), theme: oneOf(stored.theme, ["light", "dark"], "light") };
 }
 
-/** Work as it comes out of the drawer, possibly from an earlier version of this page. */
+/** Work as it comes out of the drawer. */
 export function readWork(stored: unknown): Work {
   if (!isObject(stored)) return fresh;
   const words = isObject(stored.words) ? stored.words : {};
@@ -151,21 +148,45 @@ const headlines = (stored: unknown): Pick<Job, "headline" | "line"> => {
   return isObject(stored) ? { headline: text(stored.headline), line: text(stored.line) } : { headline: null, line: null };
 };
 
-/**
- * What the first version of the app kept in localStorage, or null when there is nothing. When button and
- * card carried the same number, it becomes the number of the link, so that it is typed only once from now on.
- */
-export function fromFirstVersion(button: unknown, card: unknown): Partial<Work> | null {
-  if (!isObject(button) && !isObject(card)) return null;
-  const old: Partial<Work> = {};
-  if (isObject(button)) old.button = readButton({ showLabel: false, color: "#1fa855", ...button });
-  if (isObject(card)) old.card = readCard({ accent: "#1fa855", ...card });
-  const numbers = [old.button?.own, old.card?.own].filter((own): own is Own => !!own);
-  if (numbers.length && numbers.every(({ country, phone }) => country === numbers[0].country && phone === numbers[0].phone)) {
-    old.country = numbers[0].country;
-    old.phone = numbers[0].phone;
-    if (old.button) old.button = { ...old.button, own: null };
-    if (old.card) old.card = { ...old.card, own: null };
+/** Button and card of the classic design, each under a name of its own. This design reads them and never writes there. */
+export const classicPart = { button: "chatlink:button:v1", card: "chatlink:card:v1" } as const;
+export type Part = keyof typeof classicPart;
+/** What the classic design starts with, where it differs. */
+const classicSeed = { button: { ...buttonSeed, color: "#1fa855", showLabel: false }, card: { ...cardSeed, accent: "#1fa855" } } as const;
+
+const flat = (value: unknown): string => JSON.stringify(value) ?? "";
+/** Has somebody changed anything compared to what everybody starts with? */
+function differs(stored: Record<string, unknown>, seed: ButtonWork | CardWork): boolean {
+  const marked = Object.values(flags(stored)).some(Boolean);
+  return marked || Object.entries(seed).some(([key, usual]) => key in stored && flat(stored[key]) !== flat(usual));
+}
+/** Is this button, or this card, still the one everybody starts with? */
+export const isUntouched = (work: Work, part: Part): boolean => (part === "button" ? !differs(work.button, buttonSeed) : !differs(work.card, cardSeed));
+
+/** The text the classic design has stored for one of the two, or null when nobody has done anything with it there. */
+export function classicWork(part: Part, text: string | null): string | null {
+  try {
+    const stored: unknown = JSON.parse(text ?? "null");
+    if (!isObject(stored)) return null;
+    return (typeof stored.phoneInput === "string" && stored.phoneInput.trim()) || differs(stored, classicSeed[part]) ? text : null;
+  } catch {
+    return null;
   }
-  return old;
+}
+
+/**
+ * Button or card of the classic design, taken into the work of this one. There, each of them has a number of its own.
+ * Here it becomes the number of the link when there is none yet, so that it is typed only once from now on.
+ * `usual` is the country that the classic design assumes when nobody has chosen one.
+ */
+export function withClassic(now: Work, part: Part, text: string, usual: CountryCode): Partial<Work> {
+  const stored: unknown = JSON.parse(text);
+  if (!isObject(stored)) return {};
+  const phone = typeof stored.phoneInput === "string" ? stored.phoneInput.trim() : "";
+  const country = isCountryCode(stored.country) ? stored.country : usual;
+  const free = phone !== "" && !now.phone.trim();
+  const own = phone === "" || free || (phone === now.phone.trim() && country === now.country) ? null : { country, phone };
+  const number = free ? { phone, country } : {};
+  if (part === "button") return { ...number, button: { ...readButton({ ...classicSeed.button, ...stored }), own } };
+  return { ...number, card: { ...readCard({ ...classicSeed.card, ...stored }), own } };
 }

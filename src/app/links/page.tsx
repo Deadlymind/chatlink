@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import "../text.css";
+import { LinksTool } from "@/tools/links";
 
 export const metadata: Metadata = {
   title: "My saved links",
@@ -10,10 +10,8 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <main id="main" className="text">
-      <div className="text-head">
-        <h1>My links</h1>
-      </div>
+    <main id="main">
+      <LinksTool />
     </main>
   );
 }

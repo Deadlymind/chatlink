@@ -26,6 +26,7 @@
 .desk-controls {
   grid-area: controls;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 24px;
   min-width: 0;
@@ -62,6 +63,11 @@
 }
 .desk-phone {
   padding-top: 10px;
+}
+/* Short enough to stand there as a whole: what matters is the field at its foot. */
+.desk-phone .handset {
+  height: clamp(320px, calc(100dvh - 550px), 480px);
+  min-height: 0;
 }
 .desk-bar {
   display: none;
@@ -130,6 +136,9 @@
     padding: 10px var(--edge) calc(10px + env(safe-area-inset-bottom));
     border-top: 2px solid var(--line);
     background: var(--ground);
+  }
+  :root:has(.desk-bar) {
+    --k-toast-bottom: 92px;
   }
   .desk-bar .btn {
     min-height: 54px;

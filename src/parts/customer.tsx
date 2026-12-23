@@ -9,11 +9,21 @@ import "./customer.css";
 
 type Step = "waiting" | "sent" | "answered";
 
+type PhoneProps = {
+  message: string;
+  name: string;
+  number: string;
+  answer: string;
+  /** What stands below, with words and without. */
+  below?: readonly [waiting: string, empty: string];
+};
+const usual = ["Nothing is sent until your customer taps the arrow.", "No words are filled in. Your customer starts with an empty field."] as const;
+
 /**
- * What the customer sees: the chat is open, the words stand in its field, and nothing has been sent. Tapping
- * the arrow here sends nothing either; it only shows how it goes on.
+ * What somebody sees who opens the link: the chat is there, the words stand in its field, and nothing has been
+ * sent. Tapping the arrow here sends nothing either; it only shows how it goes on.
  */
-export function CustomerPhone({ message, name, number, answer }: { message: string; name: string; number: string; answer: string }) {
+export function CustomerPhone({ message, name, number, answer, below = usual }: PhoneProps) {
   useLocale();
   // Another message starts again from the beginning.
   const [state, setState] = useState<{ of: string; step: Step }>({ of: message, step: "waiting" });
@@ -65,7 +75,7 @@ export function CustomerPhone({ message, name, number, answer }: { message: stri
       </div>
       <figcaption>
         {step === "waiting" ? (
-          message ? "Nothing is sent until your customer taps the arrow." : "No words are filled in. Your customer starts with an empty field."
+          below[message ? 0 : 1]
         ) : (
           <button type="button" className="link-btn" onClick={() => setState({ of: message, step: "waiting" })}>
             Start again

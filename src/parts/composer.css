@@ -2,6 +2,7 @@
 .words {
   --bubble-soft: #5c4600;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   min-width: 0;
   color: var(--on-yellow);
@@ -190,4 +191,23 @@ html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) .editor {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   font-size: 15px;
+}
+
+.inserts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.inserts button {
+  max-width: 100%;
+  min-height: 44px;
+  padding: 6px 12px;
+  overflow: hidden;
+  border: 2px dashed #7a5a00;
+  border-radius: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inserts button:hover {
+  background: rgb(13 46 34 / 0.12);
 }

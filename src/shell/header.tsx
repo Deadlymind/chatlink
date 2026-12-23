@@ -4,6 +4,7 @@ import { useTheme } from "next-themes";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LanguageMenu } from "@/app/language";
+import { DesignSwitch } from "@/design/DesignSwitch";
 import { LoadoutButton } from "@/kit";
 import { tools } from "@/lib/site";
 import { Pop } from "@/parts/pop";
@@ -20,7 +21,7 @@ export function Header() {
       </a>
       <Link className="mark" href="/" translate="no" aria-label="ChatLink">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/icon.svg" alt="" width={38} height={38} />
+        <img src="/kit/icons/chatlink.svg" alt="" width={38} height={38} />
         <span>ChatLink</span>
       </Link>
       <nav aria-label="Main" className="top-pages">
@@ -31,6 +32,7 @@ export function Header() {
         ))}
       </nav>
       <div className="top-tools">
+        <DesignSwitch here="new" />
         <LanguageMenu />
         <button type="button" className="icon-btn theme" aria-label="Change between light and dark" title="Change between light and dark" onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}>
           <Sun className="sun" size={22} strokeWidth={2.25} aria-hidden="true" />
@@ -52,6 +54,7 @@ export function Header() {
                   {title}
                 </Link>
               ))}
+              <DesignSwitch here="new" row className="menu-design" />
             </nav>
           )}
         </Pop>

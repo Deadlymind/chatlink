@@ -1,0 +1,44 @@
+.folds {
+  display: grid;
+  gap: 10px;
+}
+.fold {
+  border-radius: 26px;
+  background: var(--paper);
+}
+.fold > summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 20px;
+  border-radius: 26px;
+  cursor: pointer;
+  list-style: none;
+}
+.fold > summary::-webkit-details-marker {
+  display: none;
+}
+.fold h2 {
+  font-size: 21px;
+  letter-spacing: -0.015em;
+}
+.fold > summary > span {
+  overflow: hidden;
+  color: var(--soft);
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fold > summary > svg {
+  flex: none;
+  margin-inline-start: auto;
+}
+.fold[open] > summary > svg {
+  transform: rotate(180deg);
+}
+.fold > div {
+  display: grid;
+  gap: 18px;
+  padding: 6px 20px 22px;
+}

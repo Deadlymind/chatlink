@@ -36,10 +36,25 @@ const now = () => rules;
 const none = () => null;
 export const usePhones = (): Rules | null => useSyncExternalStore(listen, now, none);
 
+/** Does a link with it open a chat? It does when the number fits the plan of its country, or at least could. */
+export const usable = ({ status }: Pick<PhoneResult, "status">): boolean => status === "valid" || status === "possible";
+
 /** Null while the rules are still on their way. */
 export function usePhone(raw: string, country: CountryCode): PhoneResult | null {
   const known = usePhones();
   return useMemo(() => known && known.analyzePhone(raw, country), [known, raw, country]);
+}
+
+const written = new Map<string, string>();
+/** A number out of a link, with the spaces that people in its country put in. Until the rules are there it is only digits. */
+export function useWritten(): (digits: string) => string {
+  const known = usePhones();
+  return (digits) => {
+    if (!known) return `+${digits}`;
+    const made = written.get(digits) ?? (known.analyzePhone(`+${digits}`, fallbackCountry).international || `+${digits}`);
+    written.set(digits, made);
+    return made;
+  };
 }
 
 let region: CountryCode | undefined;

@@ -123,17 +123,35 @@
 /* Narrow: address and number share the first line, the words have the second one to themselves. */
 @container ribbon (max-width: 640px) {
   .ribbon {
-    flex-wrap: wrap;
-    row-gap: 8px;
+    --ribbon-height: 56px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px 0;
+  }
+  .ribbon button {
+    padding-inline: 18px;
+    font-size: clamp(14px, 5.1cqi, 21px);
+  }
+  .ribbon > .link-number {
+    margin-inline-start: -24px;
+  }
+  .ribbon .link-number button {
+    padding-inline-start: 38px;
   }
   .ribbon > .link-words {
-    flex-basis: 100%;
+    grid-column: 1 / -1;
     margin-inline-start: 0;
   }
   .ribbon .link-words button {
-    padding-inline-start: 26px;
+    padding-inline-start: 18px;
+  }
+  .ribbon p {
+    padding-inline-start: 18px;
+  }
+  .ribbon > .link-number p {
+    padding-inline-start: 38px;
   }
   .ribbon > .link-words p {
-    padding-inline-start: 26px;
+    padding-inline-start: 18px;
   }
 }

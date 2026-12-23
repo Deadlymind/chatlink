@@ -1,0 +1,15 @@
+.card-desk .stage {
+  padding: clamp(10px, 1.2vw, 18px);
+}
+.card-page {
+  display: block;
+  width: 100%;
+  height: clamp(560px, calc(100dvh - 240px), 860px);
+  border: 0;
+  border-radius: 20px;
+}
+@media (max-width: 820px) {
+  .card-page {
+    height: 700px;
+  }
+}

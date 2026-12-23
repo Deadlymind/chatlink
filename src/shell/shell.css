@@ -82,7 +82,7 @@
 .dark .theme .moon {
   display: block;
 }
-.menu-btn {
+.top .menu-btn {
   display: none;
 }
 .menu {
@@ -99,12 +99,29 @@
 .menu [aria-current] {
   background: var(--ground);
 }
+.menu .menu-design {
+  margin-top: 6px;
+  border-top: 2px solid var(--line);
+  border-radius: 0;
+}
 
-@media (max-width: 1240px) {
-  .top-pages {
+/* Nine pages stand in this header. Next to them the button for the other design only has room for its picture. */
+@media (max-width: 1640px) {
+  .top .ld-lang.ld-design[data-design] {
+    gap: 0;
+    padding-inline: 0;
+    border: 0;
+  }
+  .top .ld-design[data-design] span {
     display: none;
   }
-  .menu-btn {
+}
+@media (max-width: 1240px) {
+  .top-pages,
+  .top .ld-design {
+    display: none;
+  }
+  .top .menu-btn {
     display: inline-grid;
   }
 }

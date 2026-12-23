@@ -1,3 +1,5 @@
+import { latinDigits } from "./digits";
+
 /** Tables as spreadsheets write them, in and out. */
 export type Table = { head: string[]; rows: string[][] };
 
@@ -78,7 +80,7 @@ export function parseTable(source: string): { cells: string[][]; open: number } 
   return { cells, open: quoted ? opened : 0 };
 }
 
-const looksLikeData = (cell: string) => /^(?:https?:\/\/|www\.|\+?\d[\d\s().-]{4,}$|[^\s@]+@[^\s@]+\.)/i.test(cell.trim());
+const looksLikeData = (cell: string) => /^(?:https?:\/\/|www\.|[+(]{0,2}\d[\d\s()./-]{4,}$|[^\s@]+@[^\s@]+\.)/i.test(latinDigits(cell).trim());
 
 /** A, B … Z, AA, as spreadsheets name their columns. */
 export function letterOf(at: number): string {

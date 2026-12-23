@@ -120,7 +120,7 @@ export const topics: readonly Topic[] = [
     items: [
       {
         q: "Where is my data stored?",
-        a: "Only in your browser's local storage on this device. ChatLink has no backend or database, and doesn't send your numbers or messages anywhere. Clearing your browser data removes saved links, so export a CSV if you want a backup.",
+        a: "Only in your browser, on this device. ChatLink has no backend or database, and doesn't send your numbers or messages anywhere. Clearing your browser data removes saved links, so export a CSV if you want a backup.",
       },
       {
         q: "How do I move my links to another device?",

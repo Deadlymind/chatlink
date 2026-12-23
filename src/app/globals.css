@@ -309,6 +309,31 @@
   transform: none;
 }
 
+/* A heading on the left, what belongs to it on the right: questions, and texts to read. */
+.asked {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.7fr) minmax(0, 1.3fr);
+  gap: 32px clamp(28px, 6vw, 110px);
+  max-width: 1488px;
+  margin: 0 auto;
+  padding: clamp(48px, 6vw, 96px) var(--edge) clamp(64px, 7vw, 110px);
+}
+.asked h2 {
+  font-size: clamp(32px, 4.4vw, 66px);
+  letter-spacing: -0.03em;
+}
+.asked .questions {
+  max-width: 860px;
+}
+@media (max-width: 860px) {
+  .asked {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.asked-more {
+  margin-top: 22px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,

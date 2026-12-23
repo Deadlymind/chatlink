@@ -28,7 +28,7 @@
   gap: 36px 20px;
 }
 .lines-home li {
-  max-width: min(100%, 460px);
+  max-width: calc(50% - 10px);
 }
 .lines-home .bubble {
   --r: 26px;
@@ -64,5 +64,8 @@
   }
   .lines-home > div {
     position: static;
+  }
+  .lines-home li {
+    max-width: 100%;
   }
 }

@@ -46,7 +46,7 @@ export function Desk({ title, lead, tools, controls, stage, main, more, phone, p
         {more ? <div className="desk-more">{more}</div> : null}
         <div className="desk-phone">{phone}</div>
       </aside>
-      <div className="desk-bar bar">
+      <div className="desk-bar">
         {go}
         <button type="button" className="btn paper" onClick={() => setSheet(true)}>
           See it

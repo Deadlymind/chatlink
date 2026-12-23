@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import "../text.css";
+import { CardTool } from "@/tools/card";
 
 export const metadata: Metadata = {
   title: "HTML Contact Card with WhatsApp Button",
@@ -9,10 +9,8 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <main id="main" className="text">
-      <div className="text-head">
-        <h1>Contact card</h1>
-      </div>
+    <main id="main">
+      <CardTool />
     </main>
   );
 }

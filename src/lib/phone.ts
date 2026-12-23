@@ -1,5 +1,6 @@
-import { type CountryCode as LibraryCountry, parseDigits, parsePhoneNumberFromString, validatePhoneNumberLength } from "libphonenumber-js/max";
+import { type CountryCode as LibraryCountry, parsePhoneNumberFromString, validatePhoneNumberLength } from "libphonenumber-js/max";
 import { type CountryCode, dialOf } from "./countries";
+import { latinDigits } from "./digits";
 
 /**
  * Phone numbers as people write them, and as a link needs them. The rules of every country come
@@ -15,11 +16,16 @@ export type PhoneResult = {
   national: string;
   /** Read from the number; it differs from the chosen one when somebody types +44 with France chosen. */
   country?: CountryCode;
+  /** Where the number itself is from, as far as it says so: +1 416 is Canada, whatever was chosen. */
+  region?: CountryCode;
+  /** A number for a telephone on a wall. WhatsApp only works with it in its app for businesses. */
+  landline?: boolean;
   /** An English text of the app that says what is the matter. */
   message: string;
 };
 
 export const noPhone: PhoneResult = { status: "empty", digits: "", international: "", national: "", message: "" };
+const refused = (message: string, digits = ""): PhoneResult => ({ ...noPhone, status: "invalid", digits, message });
 
 const lengths: Record<string, string> = {
   TOO_SHORT: "This number looks too short.",
@@ -29,32 +35,46 @@ const lengths: Record<string, string> = {
   NOT_A_NUMBER: "Enter digits only.",
 };
 
+/** "491701234567.0", as programs write a whole number that they keep as a decimal. The last zero is no digit of it. */
+const asDecimal = /^(\+?\d{7,}|\+?\d{1,3}(?:,\d{3}){2,}(?=\.)|\+?\d{1,3}(?:\.\d{3}){2,}(?=,))[.,]0{1,2}$/;
+
 /**
  * Anything before the first digit or plus is left out ("tel:", an opening bracket, the invisible
- * direction marks of a number copied from a phone), "00" becomes "+", and Arabic, Persian and
- * full-width digits are read as digits.
+ * direction marks of a number copied from a phone), "00" becomes "+", and digits of every script
+ * are read as digits.
  */
 export function cleanPhoneInput(raw: string): string {
-  const lead = raw.replace(/^[^\p{Nd}+＋]+/u, "");
-  const digits = parseDigits(lead);
-  if (/^[+＋]/.test(lead)) return `+${digits}`;
+  const lead = latinDigits(raw)
+    .replace(/^[^\d+]+/, "")
+    .trimEnd()
+    .replace(asDecimal, "$1");
+  const digits = lead.replace(/\D/g, "");
+  if (lead.startsWith("+")) return `+${digits}`;
   return digits.startsWith("00") ? `+${digits.slice(2)}` : digits;
+}
+
+/** "0171 1234567, 030 123456": read in one go, two numbers make a third one that belongs to somebody else. */
+function isTwo(text: string): boolean {
+  const several = (parts: string[], least: number) => parts.filter((part) => part.replace(/\D/g, "").length >= least).length > 1;
+  return several(text.split(/[;,|\r\n]/), 5) || several(text.split(/\/(?=\s*[+0])/), 7) || /\/\s*[-–]\s*\d/.test(text);
 }
 
 /** Reads a number. With "+" or "00" in front it names its own country, otherwise the given one counts. */
 export function analyzePhone(raw: string, chosen: CountryCode): PhoneResult {
   const country = chosen as LibraryCountry;
+  const plain = latinDigits(raw);
   const cleaned = cleanPhoneInput(raw);
-  if (!cleaned || cleaned === "+") return noPhone;
+  if (!/\d/.test(cleaned)) return /\p{L}/u.test(plain) ? refused(lengths.NOT_A_NUMBER) : noPhone;
   // A spreadsheet writes a long number as "4.47912E+11"; the digits left over are not the real number.
-  if (/\d(?:[.,]\d+)?e\+?\d+\s*$/i.test(raw)) {
-    return { ...noPhone, status: "invalid", message: "A spreadsheet shortened this number (like 4.47E+11). Format the column as text and export again." };
-  }
+  if (/\d(?:[.,]\d+)?e\+?\d+\s*$/i.test(plain)) return refused("A spreadsheet shortened this number (like 4.47E+11). Format the column as text and export again.");
+  if (isTwo(plain)) return refused("These are two numbers. Keep one of them.");
+  // Letters between digits: an extension, a note, an l instead of a 1. Without them the rest would look like a whole number.
+  if (/\d[^\d]*\p{L}[^\d]*\d/u.test(plain)) return refused(lengths.NOT_A_NUMBER);
 
   const abroad = cleaned.startsWith("+");
   const dial = dialOf(chosen);
   let parsed = abroad ? parsePhoneNumberFromString(cleaned) : parsePhoneNumberFromString(cleaned, country);
-  if (abroad && !/^[^\p{Nd}+＋]*[+＋]/u.test(raw) && !parsed?.isValid()) {
+  if (abroad && !/^[^\d+]*\+/.test(plain) && !parsed?.isValid()) {
     // "00…" was read as "+…", but some codes for dialling out are longer (0011 in Australia, 001 in Thailand).
     // The library knows the one of the chosen country.
     const dialled = parsePhoneNumberFromString(`00${cleaned.slice(1)}`, country);
@@ -70,7 +90,7 @@ export function analyzePhone(raw: string, chosen: CountryCode): PhoneResult {
     const found = abroad ? validatePhoneNumberLength(cleaned) : validatePhoneNumberLength(cleaned, country);
     return found ? lengths[found] : undefined;
   };
-  if (!parsed) return { ...noPhone, status: "invalid", digits: abroad ? cleaned.slice(1) : "", message: length() ?? "Enter a valid phone number." };
+  if (!parsed) return refused(length() ?? "Enter a valid phone number.", abroad ? cleaned.slice(1) : "");
 
   const base = {
     digits: parsed.number.replace(/\D/g, ""),
@@ -78,10 +98,9 @@ export function analyzePhone(raw: string, chosen: CountryCode): PhoneResult {
     national: parsed.formatNational(),
     // Several countries share a code (+44 is also Guernsey, +1 also Canada). The choice stays when the code fits.
     country: parsed.countryCallingCode === dial ? chosen : parsed.country,
+    region: parsed.country,
   };
-  if (parsed.isValid()) return { ...base, status: "valid", message: "Valid number format" };
+  if (parsed.isValid()) return { ...base, landline: parsed.getType() === "FIXED_LINE", status: "valid", message: "Valid number format" };
   if (parsed.isPossible()) return { ...base, status: "possible", message: "Length looks right, but this number doesn't match a known pattern. Double-check it." };
   return { ...base, status: "invalid", message: length() ?? "This doesn't look like a valid number." };
 }
-
-export const isUsable = (result: Pick<PhoneResult, "status">): boolean => result.status === "valid" || result.status === "possible";

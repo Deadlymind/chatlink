@@ -10,7 +10,10 @@ import { useWork } from "./work";
  */
 export function UndoButtons({ areas }: { areas: readonly Area[] }) {
   const { undo, redo, undoable, redoable } = useWork();
-  const [back, forth] = [undoable !== null && areas.includes(undoable), redoable !== null && areas.includes(redoable)];
+  return <UndoPair undo={undo} redo={redo} back={undoable !== null && areas.includes(undoable)} forth={redoable !== null && areas.includes(redoable)} />;
+}
+
+export function UndoPair({ undo, redo, back, forth }: { undo: () => void; redo: () => void; back: boolean; forth: boolean }) {
   useCommands([
     { id: "undo", title: "Undo", group: "Edit", keys: "mod+z", run: undo, when: back },
     { id: "redo", title: "Redo", group: "Edit", keys: ["mod+shift+z", "mod+y"], run: redo, when: forth },

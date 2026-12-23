@@ -78,13 +78,15 @@ export type ComposerProps = {
   onFill?: (name: string, value: string) => void;
   onTemplate?: (id: string) => void;
   onSend?: () => void;
+  /** Things that can be put in where the cursor stands, such as the columns of a list. */
+  inserts?: readonly string[];
   onFocus?: () => void;
   onBlur?: () => void;
   children?: ReactNode;
 };
 
 /** The big bubble: one writes on it, and bold is bold while it is being typed. */
-export function Composer({ message, onMessage, label, id = "words", base, fills = {}, onFill, onTemplate, onSend, onFocus, onBlur, children }: ComposerProps) {
+export function Composer({ message, onMessage, label, id = "words", base, fills = {}, onFill, onTemplate, onSend, inserts, onFocus, onBlur, children }: ComposerProps) {
   useLocale();
   const apple = useApple();
   const area = useRef<HTMLTextAreaElement>(null);
@@ -142,6 +144,25 @@ export function Composer({ message, onMessage, label, id = "words", base, fills 
           </div>
         </div>
       </div>
+      {inserts?.length ? (
+        <div className="inserts" role="group" aria-label={t("Put in a column")}>
+          {inserts.map((text) => (
+            <button
+              key={text}
+              type="button"
+              data-user-content=""
+              title={t("Put in a column")}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => {
+                const { selectionStart: from, selectionEnd: to } = area.current ?? { selectionStart: message.length, selectionEnd: message.length };
+                apply({ text: message.slice(0, from) + text + message.slice(to), start: from + text.length, end: from + text.length });
+              }}
+            >
+              {text}
+            </button>
+          ))}
+        </div>
+      ) : null}
       {onFill && gaps.length ? (
         <fieldset className="gaps">
           <legend>Fill in the placeholders</legend>

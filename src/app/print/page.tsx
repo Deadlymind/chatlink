@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import "../text.css";
+import { PrintTool } from "@/tools/print";
 
 export const metadata: Metadata = {
   title: "Print WhatsApp stickers, table tents and notices",
@@ -9,10 +9,8 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <main id="main" className="text">
-      <div className="text-head">
-        <h1>Print it</h1>
-      </div>
+    <main id="main">
+      <PrintTool />
     </main>
   );
 }

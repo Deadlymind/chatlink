@@ -1,6 +1,6 @@
-import type { CountryCode } from "./countries";
-import { isCountryCode } from "./countries";
+import { type CountryCode, countryFrom } from "./countries";
 import type { Table } from "./csv";
+import { bringsCode } from "./digits";
 import type { PhoneResult } from "./phone";
 import { buildWaLink } from "./whatsapp";
 
@@ -8,6 +8,7 @@ import { buildWaLink } from "./whatsapp";
 export type Field = "phone" | "country" | "message" | "name" | "folder";
 export const fields: readonly Field[] = ["phone", "name", "country", "message", "folder"];
 export type Mapping = Partial<Record<Field, number>>;
+const isField = (name: string): name is Field => (fields as readonly string[]).includes(name);
 
 /** Headings that say what a column holds, also those of the files this app writes itself. */
 const aliases: Record<Field, readonly string[]> = {
@@ -45,7 +46,10 @@ export type Row = {
   at: number;
   name: string;
   folder: string;
+  /** As it stands in the list. */
   input: string;
+  /** The country its number was read for: its own, or the usual one. */
+  country: CountryCode;
   phone: PhoneResult;
   message: string;
   url: string;
@@ -57,26 +61,38 @@ export type Row = {
 
 export const mostRows = 5000;
 
-type Options = { mapping: Mapping; country: CountryCode; message: string; analyze: (raw: string, country: CountryCode) => PhoneResult };
+const cellIn = (row: readonly string[], mapping: Mapping, field: Field): string => (mapping[field] === undefined ? "" : (row[mapping[field]] ?? "").trim());
 
-export function makeRows({ head, rows }: Table, { mapping, country: usual, message: common, analyze }: Options): Row[] {
+/** What there is to read of a number in a row: some lists hold whole links instead. `strange` is a country nobody knows. */
+export function numberIn(row: readonly string[], mapping: Mapping, usual: CountryCode, language = "en"): { raw: string; country: CountryCode; strange: string } {
+  const input = cellIn(row, mapping, "phone");
+  const named = cellIn(row, mapping, "country");
+  const found = named ? countryFrom(named, language) : null;
+  const linked = /(?:wa\.me\/|[?&]phone=)(?:\+|%2B)?(\d{6,15})/i.exec(input);
+  return { raw: linked ? `+${linked[1]}` : input, country: found ?? usual, strange: named && !found ? named : "" };
+}
+
+type Options = { mapping: Mapping; country: CountryCode; message: string; analyze: (raw: string, country: CountryCode) => PhoneResult; /** The names of countries are also read in this language. */ language?: string };
+
+export function makeRows({ head, rows }: Table, { mapping, country: usual, message: common, analyze, language }: Options): Row[] {
   const { phone: phoneAt } = mapping;
   if (phoneAt === undefined) return [];
   const keys = head.map(keyOf);
-  const cell = (row: readonly string[], field: Field) => (mapping[field] === undefined ? "" : (row[mapping[field]] ?? "").trim());
+  const cell = (row: readonly string[], field: Field) => cellIn(row, mapping, field);
   const seen = new Map<string, number>();
   return rows.slice(0, mostRows).map((row, at) => {
     const doubts: Trouble[] = [];
-    const code = cell(row, "country").toUpperCase();
-    const written = code.slice(0, 20);
-    if (code && !isCountryCode(code)) doubts.push({ text: "“{code}” is not a two-letter country code. The usual country was taken.", values: { code: written } });
-    const input = cell(row, "phone");
-    const phone = analyze(input, isCountryCode(code) ? code : usual);
+    const { raw, country, strange } = numberIn(row, mapping, usual, language);
+    const phone = analyze(raw, country);
+    // A number with its own country code does not need the column.
+    if (strange && !bringsCode(raw)) doubts.push({ text: "“{country}” is no country this app knows. The usual one was taken.", values: { country: strange.slice(0, 30) } });
     const own = cell(row, "message");
     const gaps = new Set<string>();
     const message = (own || common).replace(/\{([^{}\n]+)\}/g, (whole, name: string) => {
-      const column = keys.indexOf(keyOf(name));
-      const value = column < 0 ? "" : (row[column] ?? "").trim();
+      const key = keyOf(name);
+      const column = keys.indexOf(key);
+      // {name} also finds the names when their column is called "Customer".
+      const value = column < 0 ? (isField(key) ? cell(row, key) : "") : (row[column] ?? "").trim();
       if (!value) gaps.add(whole);
       return value || whole;
     });
@@ -92,7 +108,8 @@ export function makeRows({ head, rows }: Table, { mapping, country: usual, messa
       at,
       name: cell(row, "name"),
       folder: cell(row, "folder"),
-      input,
+      input: cell(row, "phone"),
+      country,
       phone,
       message,
       url: usable ? buildWaLink(phone.digits, message) : "",

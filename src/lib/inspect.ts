@@ -1,4 +1,5 @@
 import type { CountryCode } from "./countries";
+import { latinDigits } from "./digits";
 import type { PhoneResult } from "./phone";
 import { buildWaLink, tidyMessage } from "./whatsapp";
 
@@ -227,11 +228,13 @@ export function readLink(pasted: string, country: CountryCode, analyze: Analyze)
     if (/^[\dx]+$/i.test(written) || /number|phone|digits|numero|nummer/i.test(written)) say("placeholder", true, "Where the number should be, there is still “{number}”.", { number: shown(written) });
     else return { ...special("code"), pieces };
   }
-  const digits = written.replace(/\D/g, "");
+  const plain = latinDigits(written);
+  const digits = plain.replace(/\D/g, "");
   let phone: PhoneResult | null = null;
   let needsCountry = false;
   if (digits) {
-    const extra = [...new Set(written.replace(invisible, "").replace(/[\d\sa-z/]/gi, ""))];
+    if (/(?![0-9])\p{Nd}/u.test(written)) say("script", true, "The number is written in digits of another script. In a link only 0 to 9 count.");
+    const extra = [...new Set(plain.replace(invisible, "").replace(/[\d\sa-z/]/gi, ""))];
     if (invisible.test(written)) say("invisible", true, "Invisible signs stand around the number, as they come along when it is copied from a contact.");
     invisible.lastIndex = 0;
     if (extra.length) say("signs", false, "The number carries signs that do not belong into a link: {signs}", { signs: extra.join(" ") });
@@ -246,7 +249,7 @@ export function readLink(pasted: string, country: CountryCode, analyze: Analyze)
     } else {
       phone = analyze(`+${digits}`, country);
       if (phone.status !== "valid") {
-        const better = repaired(written, digits, country, analyze);
+        const better = repaired(plain, digits, country, analyze);
         const local = better ? null : analyze(digits, country);
         if (better) {
           phone = better.phone;

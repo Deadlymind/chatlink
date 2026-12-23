@@ -1,3 +1,5 @@
+import { latinDigits } from "./digits";
+
 /**
  * Countries and their dial codes, without the phone library: that one weighs more than the
  * rest of the page and only comes once somebody can type. A test holds this list against it.
@@ -45,6 +47,30 @@ export function countriesIn(language: string): readonly Country[] {
   return list;
 }
 
+/** The largest country of every code that several share: their numbers are read by the same rules. */
+const largest: Record<string, CountryCode> = { 1: "US", 7: "RU", 39: "IT", 44: "GB", 47: "NO", 61: "AU", 212: "MA", 262: "RE", 290: "SH", 358: "FI", 590: "GP", 599: "CW" };
+/** What people write into tables, although no list of countries has it. */
+const nicknames: Record<string, CountryCode> = { uk: "GB", "great britain": "GB", england: "GB", scotland: "GB", wales: "GB", "northern ireland": "GB", usa: "US", america: "US", "united states of america": "US", holland: "NL", uae: "AE", "czech republic": "CZ", turkey: "TR", "ivory coast": "CI" };
+const simple = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[.’']/g, "").replace(/^the /, "").replace(/\s+/g, " ").trim();
+const byName = new Map<string, ReadonlyMap<string, CountryCode>>();
+function namesIn(language: string): ReadonlyMap<string, CountryCode> {
+  const made = byName.get(language);
+  if (made) return made;
+  const list = new Map(countriesIn(language).map(({ code, name }) => [simple(name), code]));
+  byName.set(language, list);
+  return list;
+}
+
+/** The country somebody means with "DE", "Germany", "Deutschland", "UK", "+49" or "0049". */
+export function countryFrom(text: string, language = "en"): CountryCode | null {
+  const code = text.trim().toUpperCase();
+  if (isCountryCode(code)) return code;
+  const dial = /^(?:\+|00)?(\d{1,3})$/.exec(latinDigits(text).trim())?.[1];
+  if (dial) return largest[dial] ?? countryCodes.find((one) => dialOf(one) === dial) ?? null;
+  const name = simple(text);
+  return nicknames[name] ?? namesIn("en").get(name) ?? namesIn(language).get(name) ?? null;
+}
+
 export const countryName = (code: CountryCode, language: string): string => countriesIn(language).find((one) => one.code === code)?.name ?? code;
 export const flagOf = (code: CountryCode): string => `/flags/${code}.svg`;
 
@@ -53,8 +79,9 @@ export function findCountries(list: readonly Country[], query: string): readonly
   const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
   const wanted = plain(query);
   if (!wanted) return list;
-  const digits = wanted.replace(/^(\+|00)/, "").replace(/\D/g, "");
-  if (/^[+\d\s()-]+$/.test(wanted)) return digits ? list.filter(({ dial }) => dial.startsWith(digits)).sort((a, b) => a.dial.length - b.dial.length) : list;
+  const number = latinDigits(wanted);
+  const digits = number.replace(/^(\+|00)/, "").replace(/\D/g, "");
+  if (/^[+\d\s()-]+$/.test(number)) return digits ? list.filter(({ dial }) => dial.startsWith(digits)).sort((a, b) => a.dial.length - b.dial.length) : list;
   const rank = ({ code, name }: Country) => {
     const text = plain(name);
     if (code.toLowerCase() === wanted || text === wanted) return 0;

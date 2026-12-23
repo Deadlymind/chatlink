@@ -27,10 +27,10 @@ export default function FaqPage() {
           </ul>
         </nav>
       </div>
-      {topics.map(({ id, title, items }, at) => (
+      {topics.map(({ id, title, items }) => (
         <section key={id} id={id} className="asked" aria-labelledby={`${id}-title`}>
           <h2 id={`${id}-title`}>{title}</h2>
-          <Questions items={items} open={at ? 0 : 1} />
+          <Questions items={items} />
         </section>
       ))}
       <p className="text-end">
