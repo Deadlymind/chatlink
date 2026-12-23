@@ -216,7 +216,7 @@ test("a contact card from the classic design opens here", async ({ page }) => {
 
 // Digits after the plan of each country, written down by hand.
 const numbers: Record<string, [typed: string, digits: string][]> = {
-  Germany: [["0171 1234567", "491711234567"], ["0171/123 45-67", "491711234567"], ["0049 171 1234567", "491711234567"], ["+49 (0)30 123456", "4930123456"], ["491711234567", "491711234567"], ["(030) 123456", "4930123456"], ["٠١٧١ ١٢٣٤٥٦٧", "491711234567"]],
+  Germany: [["0171 1234567", "491711234567"], ["0171/123 45-67", "491711234567"], ["0049 171 1234567", "491711234567"], ["+49 (0)30 123456", "4930123456"], ["491711234567", "491711234567"], ["491711234567.0", "491711234567"], ["(030) 123456", "4930123456"], ["٠١٧١ ١٢٣٤٥٦٧", "491711234567"]],
   "United Kingdom": [["020 7946 0958", "442079460958"], ["+44 (0)20 7946 0958", "442079460958"], ["07400 123456", "447400123456"]],
   "United States": [["(202) 555-0143", "12025550143"], ["1-202-555-0143", "12025550143"], ["011 44 20 7946 0958", "442079460958"]],
   Italy: [["06 1234 5678", "390612345678"]],
@@ -243,6 +243,20 @@ test("numbers become the same link in both designs", async ({ page }) => {
       await page.locator("#generator").getByRole("button", { name: "Copy link", exact: true }).click();
       await expect.poll(() => clipboard(page), `${country} ${typed}`).toBe(`https://wa.me/${digits}`);
     }
+});
+
+test("the classic design makes no number out of one with a letter or a note in it", async ({ page }) => {
+  const faults = listen(page);
+  await open(page, "/", "classic");
+  if (!(await page.getByRole("button", { name: /^Country: Germany/ }).isVisible())) await there.country(page, "Germany");
+  for (const typed of ["0171 123 45 6O", "0171 1234567 ext. 12"]) {
+    await there.number(page).fill("0171 1234567");
+    await expect(there.link(page)).toHaveText("https://wa.me/491711234567");
+    await there.number(page).fill(typed);
+    await expect(page.getByText("Enter digits only.").first(), typed).toBeVisible();
+    await expect(page.getByText(/wa\.me\/49\d/)).toHaveCount(0);
+  }
+  expect(faults).toEqual([]);
 });
 
 test.describe("in a browser from Italy", () => {
