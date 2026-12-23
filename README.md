@@ -49,7 +49,7 @@ npm ci
 npm run dev        # http://localhost:3000
 npm run lint
 npm run typecheck
-npm test           # numbers as a dozen countries write them, codes through another decoder, files, opening hours
+npm test           # numbers of every country, as written there and dialled from abroad, codes through another decoder, files, opening hours
 STATIC_EXPORT=1 npm run build      # writes the site to out/
 npm run e2e        # the built site in a browser
 ```

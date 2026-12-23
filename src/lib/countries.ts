@@ -17,19 +17,6 @@ export const dialOf = (code: CountryCode): string => dials.get(code) ?? "";
 export const isCountryCode = (code: unknown): code is CountryCode => typeof code === "string" && dials.has(code);
 
 export const fallbackCountry: CountryCode = "US";
-/** Where a visitor is at home, as far as the languages of the browser tell: "it-IT" says it, "de" alone most likely means Germany. */
-export function countryOf(languages: readonly string[]): CountryCode {
-  for (const language of languages) {
-    try {
-      const locale = new Intl.Locale(language);
-      const found = locale.region ?? locale.maximize().region;
-      if (isCountryCode(found)) return found;
-    } catch {
-      // Not a language tag.
-    }
-  }
-  return fallbackCountry;
-}
 /** Where the numbers of this app come from most often: they stand on top of the list. */
 export const popularCountries: readonly CountryCode[] = ["US", "GB", "IN", "BR", "MX", "ID", "NG", "DE", "ES", "ZA"];
 

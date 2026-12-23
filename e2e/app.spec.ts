@@ -165,6 +165,20 @@ test.describe("in a browser from Italy", () => {
   });
 });
 
+test.describe("in an English browser in India", () => {
+  test.use({ locale: "en-US", timezoneId: "Asia/Kolkata" });
+  test("the first number is an Indian one", async ({ page }) => {
+    await open(page);
+    await expect(page.getByRole("button", { name: "+91, India. Change country" })).toBeVisible();
+    await words(page).fill("");
+    // Seen from the USA it is a number in North Carolina.
+    await number(page).fill("98480 22338");
+    await expect(tool(page).getByText("Valid number format", { exact: true }).first()).toBeVisible();
+    await press(tool(page), "Copy link");
+    await expect.poll(() => clipboard(page)).toBe("https://wa.me/919848022338");
+  });
+});
+
 test("fills the gaps of an opening line and writes in bold", async ({ page }) => {
   await open(page);
   await page.getByRole("button", { name: "Templates", exact: true }).first().click();

@@ -1,8 +1,9 @@
 import { getCountries, getCountryCallingCode, getExampleNumber } from "libphonenumber-js/max";
 import examples from "libphonenumber-js/mobile/examples";
 import { describe, expect, it } from "vitest";
-import { countriesIn, countryCodes, countryFrom, countryOf, dialOf, findCountries, popularCountries } from "./countries";
+import { countriesIn, countryCodes, countryFrom, dialOf, findCountries, popularCountries } from "./countries";
 import { digitsOf, isRest, latinDigits } from "./digits";
+import { countryOf, zones } from "./home";
 import { analyzePhone, cleanPhoneInput, countryAfter } from "./phone";
 
 /** The digits on the right are written down by hand after the plan of each country, not taken from the program. */
@@ -163,6 +164,22 @@ describe("countries", () => {
     expect([countryOf(["de", "en-US", "en"]), countryOf(["uk"]), countryOf(["hi"])]).toEqual(["DE", "UA", "IN"]);
     // Spanish as in all of Latin America is no country.
     expect([countryOf(["es-419", "pt-BR"]), countryOf(["es-419"]), countryOf([]), countryOf(["-", "x"])]).toEqual(["BR", "US", "US", "US"]);
+  });
+  it("asks the clock where the languages say little", () => {
+    expect([countryOf(["en-US", "en"], "Asia/Calcutta"), countryOf(["en-US", "en"], "Asia/Kolkata"), countryOf(["en-GB"], "Africa/Nairobi")]).toEqual(["IN", "IN", "KE"]);
+    expect([countryOf(["es-419"], "America/Bogota"), countryOf(["de"], "Europe/Vienna"), countryOf(["es"], "America/Argentina/Buenos_Aires")]).toEqual(["CO", "AT", "AR"]);
+    // Somebody from Italy on a journey, and clocks that are on no list.
+    expect([countryOf(["it-IT"], "America/Lima"), countryOf(["en-US"], "America/New_York"), countryOf(["en-US"], "UTC"), countryOf(["en-US"], "")]).toEqual(["IT", "US", "US", "US"]);
+  });
+  it("knows the clocks of the world as the browser does", () => {
+    const named = (zone: string) => new Intl.DateTimeFormat("en", { timeZone: zone }).resolvedOptions().timeZone;
+    const inCountry = (code: string): string[] => {
+      const locale = new Intl.Locale(`und-${code}`) as Intl.Locale & { getTimeZones?: () => string[]; timeZones?: string[] };
+      return (locale.getTimeZones?.() ?? locale.timeZones ?? []).map(named);
+    };
+    const clocks = Object.entries(zones).flatMap(([area, list]) => [...list.matchAll(/(\S+) (\S+)/g)].map(([, city, country]) => ({ zone: `${area}/${city}`, country })));
+    expect(clocks.length).toBeGreaterThan(180);
+    expect(clocks.filter(({ zone, country }) => !inCountry(country).includes(named(zone)))).toEqual([]);
   });
   it("carries the calling codes of the phone library, for every country it knows", () => {
     expect(Object.fromEntries([...countryCodes].sort().map((code) => [code, dialOf(code)]))).toEqual(Object.fromEntries([...getCountries()].sort().map((code) => [code, getCountryCallingCode(code) as string])));
