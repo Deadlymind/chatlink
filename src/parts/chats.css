@@ -285,3 +285,27 @@
     grid-column: 1 / -1;
   }
 }
+
+/* The words on the buttons of an opened entry are longer in other languages than the column beside its code. */
+html:not([lang="en"]) .person-out .btn {
+  gap: 7px;
+  padding-inline: 10px;
+  font-size: 15.5px;
+}
+html:not([lang="en"]) .person-out :is(.btn, .link-btn) {
+  overflow-wrap: break-word;
+}
+@container (max-width: 600px) {
+  html:not([lang="en"]) .person-out {
+    grid-template-columns: minmax(0, 1fr) minmax(min-content, 1fr);
+  }
+}
+@container (max-width: 420px) {
+  html:not([lang="en"]) .person-out {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  html:not([lang="en"]) .person-out .code {
+    grid-row: auto;
+    max-width: 240px;
+  }
+}
