@@ -145,12 +145,13 @@ html:not([lang="en"]) [data-slot="tabs-list"] {
 }
 
 html:not([lang="en"]) :is([data-slot="tabs-trigger"], .group\/button:not([aria-label])) {
-  min-width: 0;
+  min-width: min-content;
   max-width: 100%;
   height: auto;
   white-space: normal;
   text-align: center;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  hyphens: manual;
 }
 
 html:not([lang="en"]) .group\/button:not([aria-label]) {
@@ -161,6 +162,20 @@ html:not([lang="en"]) .group\/button:not([aria-label]) {
 
 html:not([lang="en"]) .group\/button.h-11 {
   min-height: 2.75rem;
+}
+
+/* The two large buttons beside each other on a small phone: long words need the room of the padding. */
+@media (max-width: 379px) {
+  html:not([lang="en"]) .group\/button.h-11 {
+    padding-inline: 10px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 340px) {
+  html:not([lang="en"]) .group\/button.h-11 {
+    gap: 6px;
+    font-size: 13px;
+  }
 }
 
 html[dir="rtl"] [data-slot="table-head"]:not(.text-end) {
