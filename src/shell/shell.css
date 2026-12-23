@@ -132,6 +132,15 @@
     display: none;
   }
 }
+/* The nine names are longest in Spanish and Ukrainian: there the menu takes over a little earlier. */
+@media (max-width: 1310px) {
+  html:is([lang="es"], [lang="uk"]) :is(.top-pages, .top .ld-design) {
+    display: none;
+  }
+  html:is([lang="es"], [lang="uk"]) .top .menu-btn {
+    display: inline-grid;
+  }
+}
 @media (max-width: 1240px) {
   .top-pages,
   .top .ld-design {
