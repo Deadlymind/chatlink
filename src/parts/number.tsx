@@ -1,9 +1,9 @@
 "use client";
 import { Check, CircleAlert } from "lucide-react";
-import { type CSSProperties, useId } from "react";
+import { type CSSProperties, useId, useRef } from "react";
 import { t } from "@/i18n";
 import { type CountryCode, countryName } from "@/lib/countries";
-import { digitsOf } from "@/lib/digits";
+import { bringsCode, digitsOf } from "@/lib/digits";
 import { readLink } from "@/lib/inspect";
 import type { PhoneResult } from "@/lib/phone";
 import { exampleOf, usePhones } from "@/link/phones";
@@ -62,12 +62,29 @@ export function NumberField({ view, value, onWrite, onChoose, onLink, id = "numb
   const told = useId();
   const phones = usePhones();
   const { country } = view;
-  const write = (text: string) => onWrite(text, phones ? phones.countryAfter(text, country) : country);
+  /** The country chosen by hand, as long as a number with a code of its own has put another one in its place. */
+  const lent = useRef<CountryCode | null>(null);
+  const bring = (next: CountryCode) => {
+    const home = lent.current ?? country;
+    lent.current = next === home ? null : home;
+    return next;
+  };
+  const write = (text: string) => {
+    // "+49 …" brings Germany along. The next number without a code belongs to the country from before again.
+    const from = bringsCode(text) ? country : (lent.current ?? country);
+    onWrite(text, bring(phones ? phones.countryAfter(text, from) : from));
+  };
   return (
     <div className="number">
       <label htmlFor={id}>{label}</label>
       <div className="number-row">
-        <CountryPicker value={country} onPick={onChoose} />
+        <CountryPicker
+          value={country}
+          onPick={(next) => {
+            lent.current = null;
+            onChoose(next);
+          }}
+        />
         <input
           id={id}
           type="tel"
@@ -89,7 +106,7 @@ export function NumberField({ view, value, onWrite, onChoose, onLink, id = "numb
             const link = readLink(text, country, phones.analyzePhone);
             if (!link.phone || !link.clean) return;
             event.preventDefault();
-            onLink(link.phone.international, link.phone.country ?? country, link.message);
+            onLink(link.phone.international, bring(link.phone.country ?? country), link.message);
           }}
           onFocus={onFocus}
           onBlur={onBlur}
