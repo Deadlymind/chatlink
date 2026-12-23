@@ -145,7 +145,7 @@ html:not([lang="en"]) [data-slot="tabs-list"] {
 }
 
 html:not([lang="en"]) :is([data-slot="tabs-trigger"], .group\/button:not([aria-label])) {
-  min-width: min-content;
+  min-width: auto;
   max-width: 100%;
   height: auto;
   white-space: normal;
@@ -189,4 +189,46 @@ html[dir="rtl"] [data-slot="switch"][data-checked] [data-slot="switch-thumb"] {
 
 html[dir="rtl"] [data-slot="slider"] {
   direction: ltr;
+}
+
+/* The names of the choices stay whole: each one has the room that its longest word needs. */
+html:not([lang="en"]) .grid.auto-cols-fr.grid-flow-col {
+  grid-auto-columns: minmax(min-content, 1fr);
+}
+html:not([lang="en"]) .grid.auto-cols-fr.grid-flow-col > button {
+  padding-inline: 4px;
+  font-size: 13px;
+  letter-spacing: -0.01em;
+}
+@media (min-width: 1024px) and (max-width: 1180px) {
+  html:not([lang="en"]) .grid.auto-cols-fr.grid-flow-col > button {
+    padding-inline: 2px;
+    font-size: 12px;
+  }
+}
+
+/* The four sizes of the picture stay beside each other. */
+html:not([lang="en"]) .grid.grid-cols-4 > button[data-slot="button"] {
+  min-width: 0;
+  padding-inline: 1px;
+}
+@media (min-width: 1024px) and (max-width: 1180px) {
+  html:not([lang="en"]) .grid.grid-cols-4 > button[data-slot="button"] {
+    font-size: 11.5px;
+  }
+}
+
+/* The three tabs stay inside their bar on the smallest phones. */
+@media (max-width: 345px) {
+  html:not([lang="en"]) [data-slot="tabs-list"]:not(.grid) > [data-slot="tabs-trigger"] {
+    gap: 4px;
+    padding-inline: 2px;
+    font-size: 13px;
+  }
+}
+
+/* The words in the field for the finished link stay whole; only a link may break anywhere. */
+html:not([lang="en"]) .min-h-12.rounded-lg.break-all {
+  word-break: normal;
+  overflow-wrap: anywhere;
 }
