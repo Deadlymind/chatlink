@@ -12,6 +12,18 @@
   font-size: 15px;
   text-align: center;
 }
+/* Five in a row need about 66 px each for their names. Below that, they stand in two rows. */
+@media (max-width: 480px) {
+  .kinds > div {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .kinds label {
+    grid-column: span 2;
+  }
+  .kinds label:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+}
 .print-link {
   display: grid;
   gap: 14px;

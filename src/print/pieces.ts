@@ -11,6 +11,9 @@ export type Cut = "bubble" | "round" | "square";
 export type Paper = "A4" | "Letter";
 export type Scheme = "yellow" | "mint" | "green" | "night" | "paper";
 export const papers: Record<Paper, { width: number; height: number }> = { A4: { width: 210, height: 297 }, Letter: { width: 215.9, height: 279.4 } };
+/** Everywhere else a printer holds A4. */
+const letterCountries = new Set("BZ CA CL CO CR GT MX NI PA PH PR SV US VE".split(" "));
+export const paperOf = (country: string): Paper => (letterCountries.has(country) ? "Letter" : "A4");
 
 export type Job = {
   kind: Kind;
@@ -49,6 +52,8 @@ export const schemes: Record<Scheme, Colours> = {
 
 type Area = { x: number; y: number; width: number; height: number };
 type Align = "start" | "middle";
+/** A number is read and typed in one go, so it never goes over two lines. */
+const inOnePiece = (number: string): string => number.replace(/\s/g, "\u00a0");
 /** Letters stand on their line; the tall ones reach up this far. */
 const capHeight = 0.72;
 const leadings: Record<Weight, number> = { 800: 1.04, 400: 1.32 };
@@ -106,7 +111,7 @@ function squareSticker(job: Job, drawing: Drawing, words: Words, set: Setter, wi
   codeIn(to, drawing, codeX, codeY, code, { tail: 0, rim: rimFor(job.scheme, drawing) });
   const column = { x: words.rtl ? codeX + code + margin * 0.6 : margin, width: width - margin * 2.6 - code };
   let bottom = width - margin;
-  if (job.number && words.number) bottom = write(to, words.number, { ...column, y: codeY, height: code }, { weight: 800, colour: ink, lines: 2, most: width * 0.045, fromBottom: true }) - width * 0.035;
+  if (job.number && words.number) bottom = write(to, inOnePiece(words.number), { ...column, y: codeY, height: code }, { weight: 800, colour: ink, lines: 1, most: width * 0.045, fromBottom: true }) - width * 0.035;
   if (words.line) write(to, words.line, { ...column, y: codeY, height: bottom - codeY }, { weight: 400, colour: ink, lines: 7, most: width * 0.056, fromBottom: true });
   return { width, height: width + tail, items: to.items };
 }
@@ -122,7 +127,7 @@ function roundSticker(job: Job, drawing: Drawing, words: Words, set: Setter, wid
   codeIn(to, drawing, (width - code) / 2, width * 0.32, code, { tail: 0, rim: rimFor(job.scheme, drawing) });
   const top = width * 0.8;
   const end = words.line ? write(to, words.line, { x: width * 0.19, y: top, width: width * 0.62, height: width * (job.number && words.number ? 0.075 : 0.12) }, { weight: 400, colour: ink, lines: 2, most: width * 0.046, align: "middle" }) : top - width * 0.03;
-  if (job.number && words.number) write(to, words.number, { x: width * 0.27, y: end + width * 0.03, width: width * 0.46, height: width * 0.05 }, { weight: 800, colour: ink, lines: 1, most: width * 0.044, align: "middle" });
+  if (job.number && words.number) write(to, inOnePiece(words.number), { x: width * 0.27, y: end + width * 0.03, width: width * 0.46, height: width * 0.05 }, { weight: 800, colour: ink, lines: 1, most: width * 0.044, align: "middle" });
   return { width, height: width, items: to.items };
 }
 
@@ -144,7 +149,7 @@ function wide(job: Job, drawing: Drawing, words: Words, set: Setter, width: numb
   const small = Math.min(height * (flat ? 0.17 : 0.085), 7);
   const notes: { text: string; weight: Weight; lines: number }[] = [];
   if (words.line) notes.push({ text: words.line, weight: 400, lines: flat ? 1 : 3 });
-  if (job.number && words.number) notes.push({ text: words.number, weight: 800, lines: 1 });
+  if (job.number && words.number) notes.push({ text: inOnePiece(words.number), weight: 800, lines: 1 });
   const sizes = notes.map(({ text, weight, lines }) => measure(to, text, { width: column.width, height: height * 0.3 }, weight, lines, small));
   const between = small * 0.75;
   const below = sizes.reduce((sum, { high }) => sum + high + between, 0);
@@ -183,7 +188,7 @@ function notice(job: Job, drawing: Drawing, words: Words, set: Setter, width: nu
   const gap = width * 0.05;
   const column = { x: words.rtl ? margin : codeX + code + gap, width: inner - code - gap };
   let bottom = codeY + code;
-  if (job.number && words.number) bottom = write(to, words.number, { ...column, y: codeY, height: code }, { weight: 800, colour: colours.ink, lines: 2, most: width * 0.046, fromBottom: true }) - width * 0.035;
+  if (job.number && words.number) bottom = write(to, inOnePiece(words.number), { ...column, y: codeY, height: code }, { weight: 800, colour: colours.ink, lines: 1, most: width * 0.046, fromBottom: true }) - width * 0.035;
   if (words.line) write(to, words.line, { ...column, y: codeY, height: bottom - codeY }, { weight: 400, colour: colours.ink, lines: 8, most: width * 0.058, fromBottom: true });
   return { width, height, items: to.items };
 }
@@ -290,6 +295,6 @@ export function facts(piece: Piece): { code: number; square: number; words: numb
 /** Widths of letters for the first picture, before the browser can measure them: a fair guess for this typeface. */
 export const roughSetter: Setter = (text, weight) => {
   let width = 0;
-  for (const sign of text) width += /[ilj.,:;!'|I]/.test(sign) ? 0.3 : /[mwMW@%]/.test(sign) ? 0.88 : sign === " " ? 0.3 : /[A-Z\d]/.test(sign) ? 0.64 : /[\u2e80-\uffff]/.test(sign) ? 1 : 0.55;
+  for (const sign of text) width += /[ilj.,:;!'|I]/.test(sign) ? 0.3 : /[mwMW@%]/.test(sign) ? 0.88 : /\s/.test(sign) ? 0.3 : /[A-Z\d]/.test(sign) ? 0.64 : /[\u2e80-\uffff]/.test(sign) ? 1 : 0.55;
   return { width: width * (weight === 800 ? 1.05 : 1), outline: [] };
 };

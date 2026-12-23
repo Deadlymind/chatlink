@@ -42,6 +42,9 @@
   background: var(--yellow);
   color: var(--on-yellow);
 }
+.unbroken {
+  white-space: nowrap;
+}
 @media (prefers-reduced-motion: no-preference) {
   .questions details[open] p.bubble {
     animation: answer 0.18s ease-out;

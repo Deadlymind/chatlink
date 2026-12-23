@@ -111,8 +111,16 @@ describe("countries", () => {
     expect(first("espana", "es")).toBe("ES");
     expect(popularCountries.every((code) => countryCodes.includes(code))).toBe(true);
   });
+  it("finds them by the name they have at home, and in the languages the visitor reads", () => {
+    const first = (query: string, spoken: string[] = []) => findCountries(countriesIn("en"), query, spoken)[0]?.code;
+    expect(["deut", "espan", "österr", "Suomi", "日本", "россия"].map((query) => first(query))).toEqual(["DE", "ES", "AT", "FI", "JP", "RU"]);
+    expect([first("frankreich"), first("frankreich", ["de-AT", "en"])]).toEqual([undefined, "FR"]);
+    // Whatever the language of the page finds still counts first.
+    expect(first("germ")).toBe("DE");
+  });
   it("reads countries as people write them into lists", () => {
     expect(["DE", "de", "Germany", "Deutschland", "+49", "0049", "UK", "USA"].map((text) => countryFrom(text, "de"))).toEqual(["DE", "DE", "DE", "DE", "DE", "DE", "GB", "US"]);
-    expect(countryFrom("Atlantis")).toBeNull();
+    expect(["Deutschland", "España", "Polska", "日本"].map((text) => countryFrom(text))).toEqual(["DE", "ES", "PL", "JP"]);
+    expect([countryFrom("Atlantis"), countryFrom("")]).toEqual([null, null]);
   });
 });

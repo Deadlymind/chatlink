@@ -62,7 +62,8 @@ export function createLocalStore<T>(key: string, fallback: T, read: (stored: unk
     };
   }
 
-  return { get, set, use: (): T => useSyncExternalStore(listen, get, () => fallback) };
+  /** `kept` is false while this device refuses to store it. */
+  return { get, set, kept: () => !refused, use: (): T => useSyncExternalStore(listen, get, () => fallback) };
 }
 
 const never = () => () => undefined;

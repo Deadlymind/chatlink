@@ -8,6 +8,7 @@ import { categories, type Category, gapName, gapsIn, inLanguage, templates } fro
 import { useLocale } from "@/use-locale";
 import { Mirror } from "./marks";
 import { Pop } from "./pop";
+import "./fields.css";
 import "./composer.css";
 
 /** All opening lines with a search, to put one into the bubble. */
@@ -77,6 +78,8 @@ export type ComposerProps = {
   fills?: Readonly<Record<string, string>>;
   onFill?: (name: string, value: string) => void;
   onTemplate?: (id: string) => void;
+  /** The words are only an example: the first click marks them all, so that typing replaces them. */
+  example?: boolean;
   onSend?: () => void;
   /** Things that can be put in where the cursor stands, such as the columns of a list. */
   inserts?: readonly string[];
@@ -86,12 +89,14 @@ export type ComposerProps = {
 };
 
 /** The big bubble: one writes on it, and bold is bold while it is being typed. */
-export function Composer({ message, onMessage, label, id = "words", base, fills = {}, onFill, onTemplate, onSend, inserts, onFocus, onBlur, children }: ComposerProps) {
+export function Composer({ message, onMessage, label, id = "words", base, fills = {}, onFill, onTemplate, example = false, onSend, inserts, onFocus, onBlur, children }: ComposerProps) {
   useLocale();
   const apple = useApple();
   const area = useRef<HTMLTextAreaElement>(null);
   const select = useRef<Pick<Edit, "start" | "end"> | null>(null);
+  const held = useRef(false);
   const gaps = useMemo(() => gapsIn(base ?? message), [base, message]);
+  const open = gaps.find((gap) => !fills[gap]?.trim());
 
   useLayoutEffect(() => {
     if (!select.current || !area.current) return;
@@ -138,6 +143,11 @@ export function Composer({ message, onMessage, label, id = "words", base, fills 
             }}
             onFocus={onFocus}
             onBlur={onBlur}
+            onClick={(event) => {
+              if (!example || held.current) return;
+              held.current = true;
+              event.currentTarget.select();
+            }}
           />
           <div className="editor-mirror" aria-hidden="true" dir="auto">
             <Mirror message={message} />
@@ -172,6 +182,7 @@ export function Composer({ message, onMessage, label, id = "words", base, fills 
               <input type="text" dir="auto" autoComplete="off" value={fills[gap] ?? ""} onChange={(event) => onFill(gap, event.target.value)} />
             </label>
           ))}
+          {open ? <p data-user-content="">{t("Left empty, your customer reads {gap} there.", { gap: `{${open}}` })}</p> : null}
         </fieldset>
       ) : null}
       <div className="words-tools">

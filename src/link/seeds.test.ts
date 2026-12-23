@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buttonSeed, cardSeed, classicWork, fresh, isUntouched, readWork, shown, withClassic, type Work } from "./seeds";
+import { buttonSeed, cardSeed, changed, classicWork, fresh, isUntouched, readWork, shopName, shown, withClassic, type Work } from "./seeds";
 
 /** What the classic design writes at the first look at its two pages, before anybody has done anything. */
 const classicButton = {
@@ -54,7 +54,26 @@ describe("button and card of the classic design", () => {
   });
 });
 
+describe("the name above the chat", () => {
+  it("is the business on the card, once somebody has written one", () => {
+    const named = (patch: Partial<Work["card"]>) => shopName({ card: changed(cardSeed, patch) });
+    expect(named({ company: "Blumen Grün" })).toBe("Blumen Grün");
+    expect(named({ company: " ", name: "Ana Grün" })).toBe("Ana Grün");
+    // Brought over from the classic design, which marks nothing.
+    expect(shopName({ card: { ...cardSeed, company: "Blumen Grün" } })).toBe("Blumen Grün");
+  });
+  it("is never the example, and never what the owner calls a link", () => {
+    const work: Work = { ...fresh, label: "Door sticker" };
+    expect(shopName(work)).toBe("");
+  });
+});
+
 describe("work in the drawer", () => {
+  it("knows its paper only when somebody has chosen one", () => {
+    const paperIn = (paper: unknown) => readWork({ print: { kind: "tent", paper } }).print.paper;
+    expect(["Letter", "A4", "A5", undefined].map(paperIn)).toEqual(["Letter", "A4", null, null]);
+    expect(readWork({ print: { headline: "Ask Ana" } }).print).toMatchObject({ headline: "Ask Ana", line: null, kind: "sticker" });
+  });
   it("comes back as it was, also when half of it is broken", () => {
     const work: Work = { ...fresh, phone: "020 7946 0958", country: "GB", words: { text: "Hi {name}", base: "Hi {name}", fills: { name: "Ana" } }, label: "Door", folder: "Shop", editing: "x" };
     expect(readWork(JSON.parse(text(work)))).toEqual({ ...work, button: { ...buttonSeed, edited: {} }, card: { ...cardSeed, edited: {} } });

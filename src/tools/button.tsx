@@ -2,12 +2,12 @@
 import { ArrowDown, ArrowUp, Copy, Monitor, Moon, Plus, RotateCw, Smartphone, Sun, Trash2 } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { t } from "@/i18n";
-import { copy, fileName, save, toast, useCommands } from "@/kit";
+import { copy, fileName, toast, useCommands } from "@/kit";
 import { ToolNumber } from "@/link/own";
 import { useHomeCountry, usable, usePhones } from "@/link/phones";
-import { buttonSeed, type ButtonWork, changed, isUntouched, shown } from "@/link/seeds";
+import { buttonSeed, type ButtonWork, changed, isExample, isUntouched, shown } from "@/link/seeds";
 import { UndoButtons } from "@/link/undo";
-import { isReal, useClassicPart, useLink, useWork } from "@/link/work";
+import { isReal, useClassicPart, useLink, useShop, useWork } from "@/link/work";
 import { demoPage, type EmbedInput, makeEmbed, type Person, type Reachable } from "@/lib/embed";
 import { dayName, faultOf, isZone, nextOpening, openAt, spansOf, weekMinute } from "@/lib/hours";
 import { inLanguage, templateOf } from "@/lib/templates";
@@ -22,7 +22,7 @@ import { Desk } from "@/shell/desk";
 import { useLocale } from "@/use-locale";
 import { answerTo } from "./answer";
 import { useMinute } from "./clock";
-import { textFile } from "./export";
+import { saveFile, textFile } from "./export";
 import "./button.css";
 
 export const buttonColours: readonly Swatch[] = [
@@ -210,6 +210,9 @@ export function ButtonTool() {
   const home = useHomeCountry();
   const message = shown(button, buttonSeed, "message");
   const view = useLink(message, button.own);
+  const shop = useShop(view);
+  /** A page needs a name. The one of a link is only for its owner. */
+  const site = shop || t("Your website");
   const say = (text: string, label?: string) => alter({ message: text }, label);
   const gaps = useGaps(message, say);
   const [device, setDevice] = useState<"desktop" | "phone">("desktop");
@@ -240,7 +243,7 @@ export function ButtonTool() {
   const next = current === null ? null : nextOpening(button.week, current);
 
   // In the preview nobody wants to wait for the greeting, and closing it must not hide it for good.
-  const page = demoPage(makeEmbed({ ...input, welcomeDelay: Math.min(input.welcomeDelay, 0.4), rememberDismiss: false }, tried === null || !trying ? null : momentOf(trying.day, tried % 1440, zone)).full, dark, work.label.trim() || "Santos Bakery");
+  const page = demoPage(makeEmbed({ ...input, welcomeDelay: Math.min(input.welcomeDelay, 0.4), rememberDismiss: false }, tried === null || !trying ? null : momentOf(trying.day, tried % 1440, zone)).full, dark, site);
   const settled = useSettled(page, 250);
 
   const ready = (): boolean => {
@@ -253,7 +256,7 @@ export function ButtonTool() {
     if (ready()) void copy(embed[which], t("Code copied"));
   };
   const saveDemo = () => {
-    if (ready()) save(textFile(demoPage(embed.full, false, work.label.trim() || "Santos Bakery"), "text/html"), fileName("whatsapp-button-demo", "html"));
+    if (ready()) saveFile(textFile(demoPage(embed.full, false, site), "text/html"), fileName("whatsapp-button-demo", "html"));
   };
   useCommands([
     { id: "copy-code", title: "Copy code", group: "Result", keys: ["mod+s", "mod+enter"], run: () => copyCode() },
@@ -272,7 +275,7 @@ export function ButtonTool() {
           <div className="link-fields">
             <ToolNumber area="button" view={view} only="Number for this button" />
             <div className="bubble you words-bubble">
-              <Composer id="button-words" label="What your customer will say" message={message} base={gaps.base} fills={gaps.fills} onFill={gaps.onFill} onMessage={say} onTemplate={(id) => say(inLanguage(templateOf(id)?.body ?? ""))} />
+              <Composer id="button-words" label="What your customer will say" message={message} base={gaps.base} fills={gaps.fills} onFill={gaps.onFill} onMessage={say} onTemplate={(id) => say(inLanguage(templateOf(id)?.body ?? ""))} example={isExample(button, buttonSeed, "message")} />
             </div>
           </div>
           <div className="folds">
@@ -412,7 +415,7 @@ export function ButtonTool() {
           </dl>
         </>
       }
-      phone={<CustomerPhone message={message} name="Santos Bakery" number={view.written} answer={answerTo(false)} />}
+      phone={<CustomerPhone message={message} name={shop} number={view.written} answer={answerTo(false)} />}
     />
   );
 }

@@ -52,12 +52,6 @@
   background: #fff;
   color: #0d2e22;
 }
-.gapped mark {
-  padding: 0 0.35em;
-  border-bottom: 3px solid currentColor;
-  background: none;
-  color: inherit;
-}
 @media (max-width: 860px) {
   .lines-home {
     grid-template-columns: minmax(0, 1fr);

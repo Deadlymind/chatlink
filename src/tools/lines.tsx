@@ -6,7 +6,7 @@ import { t } from "@/i18n";
 import { copy, find, useCommands } from "@/kit";
 import { LinkFields } from "@/link/fields";
 import { UndoButtons } from "@/link/undo";
-import { isReal, useLink, useMessage, useWork } from "@/link/work";
+import { copyLink, isReal, useLink, useMessage, useShop, useWork } from "@/link/work";
 import { categories, type Category, gapsIn, inLanguage, sample, type Template, templates } from "@/lib/templates";
 import { CustomerPhone } from "@/parts/customer";
 import { Choice } from "@/parts/fields";
@@ -24,6 +24,7 @@ export function LinesTool() {
   const { work, change } = useWork();
   const message = useMessage();
   const view = useLink(message);
+  const shop = useShop(view);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const example = work.words.template === sample.id;
@@ -41,10 +42,10 @@ export function LinesTool() {
       target?.focus({ preventScroll: true });
     });
   };
-  const copyLink = () => {
-    if (isReal(view)) void copy(view.url, t("Link copied"));
+  const copyIt = () => {
+    if (isReal(view)) copyLink(view.url, message);
   };
-  useCommands([{ id: "copy-link", title: "Copy link", group: "Result", keys: ["mod+s", "mod+enter"], run: copyLink }]);
+  useCommands([{ id: "copy-link", title: "Copy link", group: "Result", keys: ["mod+s", "mod+enter"], run: copyIt }]);
 
   return (
     <Desk
@@ -106,7 +107,7 @@ export function LinesTool() {
           )}
         </div>
       }
-      main={{ label: "Copy link", run: copyLink }}
+      main={{ label: "Copy link", run: copyIt }}
       more={
         <>
           <Link className="btn paper" href="/">
@@ -117,7 +118,7 @@ export function LinesTool() {
           </Link>
         </>
       }
-      phone={<CustomerPhone message={message} name={work.label.trim() || (example ? "Santos Bakery" : "")} number={view.written} answer={answerTo(example)} />}
+      phone={<CustomerPhone message={message} name={shop} number={view.written} answer={answerTo(example)} />}
     />
   );
 }

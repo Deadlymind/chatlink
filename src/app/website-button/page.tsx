@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { topics } from "@/lib/faq";
-import { Questions, QuestionsData } from "@/parts/questions";
+import { Questions } from "@/parts/questions";
+import { QuestionsData } from "@/parts/questions-data";
 import { ButtonTool } from "@/tools/button";
 
 export const metadata: Metadata = {

@@ -7,7 +7,8 @@ import { homeFaq } from "@/lib/faq";
 import { readLink } from "@/lib/inspect";
 import { analyzePhone } from "@/lib/phone";
 import { site } from "@/lib/site";
-import { Questions, QuestionsData } from "@/parts/questions";
+import { Questions } from "@/parts/questions";
+import { QuestionsData } from "@/parts/questions-data";
 import { brokenLink } from "@/read/sample";
 
 const app = {

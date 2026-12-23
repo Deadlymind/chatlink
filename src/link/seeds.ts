@@ -14,6 +14,8 @@ export type Own = { country: CountryCode; phone: string };
 type Example = { edited?: Record<string, boolean> };
 export type ButtonWork = ButtonSettings & Example & { own: Own | null; message: string };
 export type CardWork = CardSettings & Example & { own: Own | null };
+/** Null as long as nobody has chosen a paper: then it is the one of the country. */
+export type PrintWork = Omit<Job, "paper"> & { paper: Job["paper"] | null };
 
 export const buttonSeed: ButtonWork = {
   own: null,
@@ -57,10 +59,21 @@ export const cardSeed: CardWork = {
 export function shown<T extends Example, K extends keyof T & string>(draft: T, seed: T, key: K): string {
   const value = draft[key];
   if (typeof value !== "string") return "";
-  return draft.edited?.[key] || value !== seed[key] ? value : inLanguage(value);
+  return isExample(draft, seed, key) ? inLanguage(value) : value;
 }
+/** True as long as nobody has written anything of their own there. */
+export const isExample = <T extends Example, K extends keyof T & string>(draft: T, seed: T, key: K): boolean => !draft.edited?.[key] && draft[key] === seed[key];
 export function changed<T extends Example>(draft: T, patch: Partial<T>): T {
   return { ...draft, ...patch, edited: { ...draft.edited, ...Object.fromEntries(Object.keys(patch).map((key) => [key, true])) } };
+}
+
+/**
+ * The name of the business, as its card says it. Empty as long as nobody has written a card: then a phone shows
+ * the number. What somebody calls a link ("Door sticker") is for the owner's eyes only and never stands here.
+ */
+export function shopName({ card }: Pick<Work, "card">): string {
+  const own = (["company", "name"] as const).some((key) => !isExample(card, cardSeed, key));
+  return own ? shown(card, cardSeed, "company").trim() || shown(card, cardSeed, "name").trim() : "";
 }
 
 /** Which part of the work a change belongs to: Undo only offers what can be seen on the page. */
@@ -78,10 +91,10 @@ export type Work = {
   look: QrLook;
   button: ButtonWork;
   card: CardWork;
-  print: Job;
+  print: PrintWork;
 };
 
-export const fresh: Work = { area: "words", country: null, phone: "", words: { text: "", template: "sample" }, label: "", folder: "", editing: null, look: defaultLook, button: buttonSeed, card: cardSeed, print: defaultJob };
+export const fresh: Work = { area: "words", country: null, phone: "", words: { text: "", template: "sample" }, label: "", folder: "", editing: null, look: defaultLook, button: buttonSeed, card: cardSeed, print: { ...defaultJob, paper: null } };
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 /** Takes over what has the same kind of value as the pattern. Whatever is missing or broken keeps the pattern's. */
@@ -138,15 +151,16 @@ export function readWork(stored: unknown): Work {
       ...(typeof words.base === "string" && isObject(words.fills) ? { base: words.base, fills: words.fills as Record<string, string> } : {}),
     },
     look: like(defaultLook, stored.look),
-    print: { ...like(defaultJob, stored.print), ...headlines(stored.print) },
+    print: readPrint(stored.print),
     button: readButton(stored.button),
     card: readCard(stored.card),
   };
 }
-const headlines = (stored: unknown): Pick<Job, "headline" | "line"> => {
+function readPrint(stored: unknown): PrintWork {
+  if (!isObject(stored)) return fresh.print;
   const text = (value: unknown) => (typeof value === "string" ? value : null);
-  return isObject(stored) ? { headline: text(stored.headline), line: text(stored.line) } : { headline: null, line: null };
-};
+  return { ...like(defaultJob, stored), headline: text(stored.headline), line: text(stored.line), paper: stored.paper === "A4" || stored.paper === "Letter" ? stored.paper : null };
+}
 
 /** Button and card of the classic design, each under a name of its own. This design reads them and never writes there. */
 export const classicPart = { button: "chatlink:button:v1", card: "chatlink:card:v1" } as const;

@@ -1,9 +1,9 @@
 "use client";
 import { Download } from "lucide-react";
 import { t } from "@/i18n";
-import { copy, fileName, save, useCommands } from "@/kit";
+import { copy, fileName, useCommands } from "@/kit";
 import { ToolNumber } from "@/link/own";
-import { cardSeed, type CardWork, changed, isUntouched, shown } from "@/link/seeds";
+import { cardSeed, type CardWork, changed, isExample, isUntouched, shown } from "@/link/seeds";
 import { UndoButtons } from "@/link/undo";
 import { isReal, useClassicPart, useLink, useWork } from "@/link/work";
 import { cardFile, type CardInput, makeCard, makeContact } from "@/lib/card";
@@ -19,7 +19,7 @@ import { Pop } from "@/parts/pop";
 import { Desk } from "@/shell/desk";
 import { useLocale } from "@/use-locale";
 import { answerTo } from "./answer";
-import { textFile } from "./export";
+import { saveFile, textFile } from "./export";
 import { LookControls } from "./look";
 import "./card.css";
 
@@ -51,10 +51,10 @@ export function CardTool() {
   const html = makeCard(whole);
   const name = whole.name.trim() || whole.company.trim() || t("Contact card");
   const saveCard = () => {
-    if (isReal(view)) save(textFile(html, "text/html"), cardFile(name));
+    if (isReal(view)) saveFile(textFile(html, "text/html"), cardFile(name));
   };
   const saveContact = () => {
-    if (isReal(view)) save(textFile(makeContact(whole), "text/vcard"), fileName(name, "vcf"));
+    if (isReal(view)) saveFile(textFile(makeContact(whole), "text/vcard"), fileName(name, "vcf"));
   };
   const copyHtml = () => {
     if (isReal(view)) void copy(html, t("HTML copied"));
@@ -76,7 +76,7 @@ export function CardTool() {
           <div className="link-fields">
             <ToolNumber area="card" view={view} only="Number for this card" />
             <div className="bubble you words-bubble">
-              <Composer id="card-words" label="What your customer will say" message={message} base={gaps.base} fills={gaps.fills} onFill={gaps.onFill} onMessage={say} onTemplate={(id) => say(inLanguage(templateOf(id)?.body ?? ""))} />
+              <Composer id="card-words" label="What your customer will say" message={message} base={gaps.base} fills={gaps.fills} onFill={gaps.onFill} onMessage={say} onTemplate={(id) => say(inLanguage(templateOf(id)?.body ?? ""))} example={isExample(card, cardSeed, "message")} />
             </div>
           </div>
           <div className="folds">

@@ -22,6 +22,7 @@
   max-width: 52em;
   margin-top: 4px;
   color: var(--soft);
+  text-wrap: pretty;
 }
 .desk-controls {
   grid-area: controls;
@@ -116,7 +117,23 @@
     padding-bottom: 0;
   }
   .desk-head {
+    display: grid;
+    grid-template: "title tools" auto "lead lead" auto / minmax(0, 1fr) auto;
     align-items: start;
+    gap: 4px 12px;
+  }
+  .desk-head > div:first-child {
+    display: contents;
+  }
+  .desk-head h1 {
+    grid-area: title;
+  }
+  .desk-head p {
+    grid-area: lead;
+    margin: 0;
+  }
+  .desk-head > .undo {
+    grid-area: tools;
   }
   .stage {
     min-height: 0;

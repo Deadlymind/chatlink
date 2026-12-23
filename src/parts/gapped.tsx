@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 import { t } from "@/i18n";
 import { gapName } from "@/lib/templates";
+import "./gapped.css";
 
 /** A text whose gaps look like gaps: a line to write on, with the name of what belongs there. */
 export function Gapped({ text }: { text: string }) {

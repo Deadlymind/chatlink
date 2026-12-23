@@ -32,7 +32,8 @@ function Verdict({ view: { phone, state, country }, id }: { view: NumberProps["v
   const language = useLocale();
   let text = "";
   let tone = "";
-  if (state === "ready" && phone) {
+  if (state === "example" && exampleOf(country)) text = t("This is an example number.");
+  else if (state === "ready" && phone) {
     tone = phone.status === "valid" ? "good" : "doubt";
     if (phone.status === "valid" && phone.country && phone.country !== country) text = t("Detected country: {country}", { country: countryName(phone.country, language) });
     else text = phone.landline ? t("Valid landline number. On WhatsApp it only works with the Business app.") : t(phone.message);
@@ -74,6 +75,7 @@ export function NumberField({ view, value, onWrite, onChoose, onLink, id = "numb
           maxLength={60}
           placeholder={exampleOf(country)?.national ?? t("Phone number")}
           value={value}
+          data-long={value.length > 16 ? "" : undefined}
           aria-describedby={told}
           aria-invalid={view.state === "unfinished" && view.phone && !isShort(view.phone) ? true : undefined}
           onChange={(event) => write(event.target.value)}

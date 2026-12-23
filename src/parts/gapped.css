@@ -1,0 +1,6 @@
+.gapped mark {
+  padding: 0 0.35em;
+  border-bottom: 3px solid currentColor;
+  background: none;
+  color: inherit;
+}

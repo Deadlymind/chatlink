@@ -17,3 +17,27 @@
   display: grid;
   justify-items: start;
 }
+.bulk-words {
+  gap: 24px;
+}
+.bulk-more {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+/* The words are what the page is about: on a phone they come before the list, however long that is. */
+@media (max-width: 820px) {
+  .bulk-desk {
+    grid-template: "head" auto "words" auto "stage" minmax(var(--stage, 600px), auto) "controls" auto "side" auto "bar" auto / minmax(0, 1fr);
+  }
+  .bulk-desk .desk-controls {
+    display: contents;
+  }
+  .bulk-words {
+    grid-area: words;
+    margin-bottom: 14px;
+  }
+  .bulk-more {
+    grid-area: controls;
+  }
+}

@@ -61,6 +61,22 @@ function namesIn(language: string): ReadonlyMap<string, CountryCode> {
   return list;
 }
 
+const ownNames = new Map<CountryCode, string>();
+/** What a country is called at home, in its largest language: Deutschland, España, 日本. */
+function ownName(code: CountryCode): string {
+  const made = ownNames.get(code);
+  if (made !== undefined) return made;
+  let name = "";
+  try {
+    const { language } = new Intl.Locale("und", { region: code }).maximize();
+    name = new Intl.DisplayNames([language ?? "en"], { type: "region", fallback: "none" }).of(code) ?? "";
+  } catch {
+    // Not a region this browser knows.
+  }
+  ownNames.set(code, name);
+  return name;
+}
+
 /** The country somebody means with "DE", "Germany", "Deutschland", "UK", "+49" or "0049". */
 export function countryFrom(text: string, language = "en"): CountryCode | null {
   const code = text.trim().toUpperCase();
@@ -68,29 +84,41 @@ export function countryFrom(text: string, language = "en"): CountryCode | null {
   const dial = /^(?:\+|00)?(\d{1,3})$/.exec(latinDigits(text).trim())?.[1];
   if (dial) return largest[dial] ?? countryCodes.find((one) => dialOf(one) === dial) ?? null;
   const name = simple(text);
-  return nicknames[name] ?? namesIn("en").get(name) ?? namesIn(language).get(name) ?? null;
+  if (!name) return null;
+  return nicknames[name] ?? namesIn("en").get(name) ?? namesIn(language).get(name) ?? countryCodes.find((one) => simple(ownName(one)) === name) ?? null;
 }
 
 export const countryName = (code: CountryCode, language: string): string => countriesIn(language).find((one) => one.code === code)?.name ?? code;
 export const flagOf = (code: CountryCode): string => `/flags/${code}.svg`;
 
-/** Finds countries by name, by code and by dial code, with or without the plus. */
-export function findCountries(list: readonly Country[], query: string): readonly Country[] {
-  const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+/** How well a name fits what is being typed: 0 is the whole name, 9 is not at all. */
+function rankOf(name: string, wanted: string): number {
+  const text = plain(name);
+  if (text === wanted) return 0;
+  if (text.startsWith(wanted)) return 1;
+  return text.split(/[\s(-]+/).some((word) => word.startsWith(wanted)) ? 2 : text.includes(wanted) ? 3 : 9;
+}
+
+/**
+ * Finds countries by name, by code and by dial code, with or without the plus. When the language of the page has
+ * no such name, the one at home counts, and the one in the languages the visitor reads: nobody has to know what
+ * their own country is called here.
+ */
+export function findCountries(list: readonly Country[], query: string, spoken: readonly string[] = []): readonly Country[] {
   const wanted = plain(query);
   if (!wanted) return list;
   const number = latinDigits(wanted);
   const digits = number.replace(/^(\+|00)/, "").replace(/\D/g, "");
   if (/^[+\d\s()-]+$/.test(number)) return digits ? list.filter(({ dial }) => dial.startsWith(digits)).sort((a, b) => a.dial.length - b.dial.length) : list;
-  const rank = ({ code, name }: Country) => {
-    const text = plain(name);
-    if (code.toLowerCase() === wanted || text === wanted) return 0;
-    if (text.startsWith(wanted)) return 1;
-    return text.split(/[\s(-]+/).some((word) => word.startsWith(wanted)) ? 2 : text.includes(wanted) ? 3 : 9;
-  };
-  return list
-    .map((country) => ({ country, at: rank(country) }))
-    .filter(({ at }) => at < 9)
-    .sort((a, b) => a.at - b.at)
-    .map(({ country }) => country);
+  const pick = (namesOf: (country: Country) => readonly string[]) =>
+    list
+      .map((country) => ({ country, at: country.code.toLowerCase() === wanted ? 0 : Math.min(...namesOf(country).map((name) => rankOf(name, wanted))) }))
+      .filter(({ at }) => at < 9)
+      .sort((a, b) => a.at - b.at)
+      .map(({ country }) => country);
+  const found = pick(({ name }) => [name]);
+  if (found.length) return found;
+  const others = spoken.map((language) => new Map(countriesIn(language).map(({ code, name }) => [code, name])));
+  return pick(({ code }) => [ownName(code), ...others.map((names) => names.get(code) ?? "")].filter(Boolean));
 }

@@ -1,16 +1,16 @@
 "use client";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { t } from "@/i18n";
-import { type Draft, toast, useClassicWork, useDraft, useHistory } from "@/kit";
+import { copy, type Draft, toast, useClassicWork, useDraft, useHistory } from "@/kit";
 import { type CountryCode, dialOf } from "@/lib/countries";
 import { latinDigits } from "@/lib/digits";
 import { rememberCountry, type SavedLink, takeClassicLinks } from "@/lib/links";
 import type { PhoneResult } from "@/lib/phone";
-import { wordsOf } from "@/lib/templates";
+import { gapsIn, wordsOf } from "@/lib/templates";
 import { buildWaLink, type LinkParts, linkParts } from "@/lib/whatsapp";
 import { useLocale } from "@/use-locale";
 import { exampleOf, useHomeCountry, usePhone } from "./phones";
-import { type Area, classicPart, classicWork, fresh, isUntouched, type Own, type Part, readWork, withClassic, type Work } from "./seeds";
+import { type Area, classicPart, classicWork, fresh, isUntouched, type Own, type Part, readWork, shopName, withClassic, type Work } from "./seeds";
 
 /**
  * One piece of work that all tools share: the number, the words, how the code looks, and the settings of
@@ -175,6 +175,18 @@ export function isReal({ state, phone }: Pick<LinkView, "state" | "phone">, fiel
   input?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   input?.focus({ preventScroll: true });
   return false;
+}
+
+/** Copies a link. A gap that nobody has filled is said right away, because the customer is going to read it. */
+export function copyLink(url: string, message: string): void {
+  const [gap] = gapsIn(message);
+  void copy(url, gap ? t("Link copied. Your customer reads {gap} in it.", { gap: `{${gap}}` }) : t("Link copied"));
+}
+
+/** What stands above the chat on the customer's phone. Without a card of their own it is the number, as in WhatsApp. */
+export function useShop({ state }: Pick<LinkView, "state">): string {
+  const { work } = useWork();
+  return shopName(work) || (state === "example" ? "Santos Bakery" : "");
 }
 
 /** Everything that changes the number, the same way on every page. */

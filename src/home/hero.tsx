@@ -3,11 +3,11 @@ import { Download, ExternalLink, Palette, Plus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { t } from "@/i18n";
-import { copy, fileName, save, SendMenu, useCommands } from "@/kit";
+import { fileName, SendMenu, useCommands } from "@/kit";
 import { KeepLink, RecentLinks } from "@/link/keep";
 import { useStart } from "@/link/query";
 import { UndoButtons } from "@/link/undo";
-import { isReal, useLink, useMessage, useNumber, useWork } from "@/link/work";
+import { copyLink, isReal, useLink, useMessage, useNumber, useShop, useWork } from "@/link/work";
 import { sample, withFill } from "@/lib/templates";
 import { CodeArt, useDrawing } from "@/parts/code";
 import { Composer } from "@/parts/composer";
@@ -19,7 +19,7 @@ import { Sheet } from "@/parts/sheet";
 import { Tabs } from "@/parts/tabs";
 import type { Part } from "@/qr/draw";
 import { answerTo } from "@/tools/answer";
-import { codePng, codeSvg, nameOf, textFile } from "@/tools/export";
+import { codePng, codeSvg, nameOf, saveFile, textFile } from "@/tools/export";
 import { Doubts, LookControls } from "@/tools/look";
 import { useLocale } from "@/use-locale";
 import "./hero.css";
@@ -33,6 +33,7 @@ export function Hero() {
   const { work, change } = useWork();
   const message = useMessage();
   const view = useLink(message);
+  const shop = useShop(view);
   const number = useNumber();
   const drawing = useDrawing(view.url, work.look);
   const [lit, setLit] = useState<Part | null>(null);
@@ -41,26 +42,26 @@ export function Hero() {
   const example = work.words.template === sample.id;
   const real = view.state === "ready";
 
-  const copyLink = () => {
-    if (isReal(view)) void copy(view.url, t("Link copied"));
+  const copyIt = () => {
+    if (isReal(view)) copyLink(view.url, message);
   };
   const name = nameOf(work.label, view.digits);
   const png = async (width: number) => new File([await codePng(drawing as NonNullable<typeof drawing>, width)], fileName(name, "png"), { type: "image/png" });
   const savePng = () => {
-    if (drawing && isReal(view)) void png(1024).then((file) => save(file, file.name));
+    if (drawing && isReal(view)) void png(1024).then((file) => saveFile(file, file.name));
   };
   const saveSvg = () => {
-    if (drawing && isReal(view)) save(textFile(codeSvg(drawing), "image/svg+xml"), fileName(name, "svg"));
+    if (drawing && isReal(view)) saveFile(textFile(codeSvg(drawing), "image/svg+xml"), fileName(name, "svg"));
   };
   const startAgain = () => change("words", { words: { text: "", template: sample.id }, label: "", folder: "", editing: null });
   useCommands([
-    { id: "copy-link", title: "Copy link", group: "Link", keys: "mod+enter", run: copyLink },
+    { id: "copy-link", title: "Copy link", group: "Link", keys: "mod+enter", run: copyIt },
     { id: "png", title: "Download PNG", group: "Link", keys: "mod+s", run: savePng, when: !!drawing },
     { id: "svg", title: "Download SVG", group: "Link", run: saveSvg, when: !!drawing },
     { id: "new-link", title: "New link", group: "Link", run: startAgain },
   ]);
 
-  const phone = <CustomerPhone message={message} name={work.label.trim() || (example ? "Santos Bakery" : "")} number={view.written} answer={answerTo(example)} />;
+  const phone = <CustomerPhone message={message} name={shop} number={view.written} answer={answerTo(example)} />;
   return (
     <section id="generator" className="hero">
       <div className="hero-write">
@@ -87,6 +88,7 @@ export function Hero() {
             onMessage={(text, label) => change("words", { words: { text } }, label)}
             onFill={(gap, value) => change("words", (now) => ({ words: withFill(now.words, gap, value) }), `gap ${gap}`)}
             onTemplate={(template) => change("words", { words: { text: "", template } })}
+            example={example}
             onFocus={() => setLit("words")}
             onBlur={() => setLit(null)}
             onSend={() => {
@@ -154,7 +156,7 @@ export function Hero() {
       <div className="hero-link">
         <Ribbon parts={view.parts} lit={lit} onLight={setLit} />
         <div className="link-actions">
-          <button type="button" className="btn go big" onClick={copyLink}>
+          <button type="button" className="btn go big" onClick={copyIt}>
             Copy link
           </button>
           <button type="button" className="see btn paper big" onClick={() => setSheet(true)}>

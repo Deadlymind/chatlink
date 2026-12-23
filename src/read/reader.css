@@ -71,6 +71,10 @@
   display: grid;
   gap: 10px;
 }
+.reader-out h4 {
+  margin-bottom: -6px;
+  font-size: 17px;
+}
 .reader-out li {
   display: flex;
   gap: 10px;

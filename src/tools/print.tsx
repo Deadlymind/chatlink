@@ -2,23 +2,25 @@
 import { CircleAlert, Printer } from "lucide-react";
 import { useMemo, useState } from "react";
 import { t } from "@/i18n";
-import { fileName, picture, save, SendMenu, toast, useCommands } from "@/kit";
+import { fileName, picture, SendMenu, toast, useCommands } from "@/kit";
 import { LinkFields } from "@/link/fields";
+import { useHomeCountry } from "@/link/phones";
 import { useAsked } from "@/link/query";
+import type { PrintWork } from "@/link/seeds";
 import { UndoButtons } from "@/link/undo";
-import { isReal, useLink, useMessage, useWork } from "@/link/work";
+import { isReal, useLink, useMessage, useShop, useWork } from "@/link/work";
 import { sample } from "@/lib/templates";
 import { useDrawing } from "@/parts/code";
 import { CustomerPhone } from "@/parts/customer";
 import { AreaField, Choice, SliderField, TextField, Toggle } from "@/parts/fields";
 import { PageArt } from "@/parts/piece-art";
 import { Pop } from "@/parts/pop";
-import { canSheet, type Cut, facts, type Job, type Kind, layOut, papers, pieceOf, planSheet, type Scheme, schemes, sizeOf } from "@/print/pieces";
+import { canSheet, type Cut, facts, type Job, type Kind, layOut, paperOf, papers, pieceOf, planSheet, type Scheme, schemes, sizeOf } from "@/print/pieces";
 import { drawnFor, pagesSvg, usePieceWords, useSetter, usualWords } from "@/print/words";
 import { Desk } from "@/shell/desk";
 import { useLocale } from "@/use-locale";
 import { answerTo } from "./answer";
-import { nameOf } from "./export";
+import { nameOf, saveFile } from "./export";
 import { Doubts, LookControls } from "./look";
 import "./print.css";
 
@@ -52,9 +54,12 @@ const grounds: readonly { value: Scheme; name: string }[] = [
 export function PrintTool() {
   const language = useLocale();
   const { work, change } = useWork();
-  const job = work.print;
+  const home = useHomeCountry();
   const message = useMessage();
   const view = useLink(message);
+  const usualPaper = paperOf(view.state === "example" ? home : view.country);
+  const job = useMemo<Job>(() => ({ ...work.print, paper: work.print.paper ?? usualPaper }), [work.print, usualPaper]);
+  const shop = useShop(view);
   const code = useDrawing(view.url, work.look);
   const [busy, setBusy] = useState(false);
   const number = view.written;
@@ -62,9 +67,9 @@ export function PrintTool() {
   const set = useSetter(words);
   const usual = usualWords(job.kind);
   const example = work.words.template === sample.id;
-  const alter = (patch: Partial<Job>, label?: string) => change("print", (now) => ({ print: { ...now.print, ...patch } }), label);
+  const alter = (patch: Partial<PrintWork>, label?: string) => change("print", (now) => ({ print: { ...now.print, ...patch } }), label);
   useAsked(["piece"], ({ piece }) => {
-    if (isKind(piece) && piece !== job.kind) alter({ kind: piece, headline: null, line: null });
+    if (isKind(piece) && piece !== job.kind) alter({ kind: piece });
   });
 
   const page = useMemo(() => code && layOut(job, code, words, set), [job, code, words, set]);
@@ -107,7 +112,7 @@ export function PrintTool() {
     if (!code || busy || !isReal(view)) return;
     setBusy(true);
     make(kind)
-      .then((file) => save(file, file.name))
+      .then((file) => saveFile(file, file.name))
       .catch(() => toast.error(t("The file could not be made."), { id: "file" }))
       .finally(() => setBusy(false));
   };
@@ -125,7 +130,11 @@ export function PrintTool() {
       tools={<UndoButtons areas={["number", "words", "look", "print", "keep"]} />}
       controls={
         <>
-          <Choice className="kinds" label="What do you need?" value={job.kind} options={kinds} onPick={(kind) => alter({ kind, headline: null, line: null })} />
+          <Choice className="kinds" label="What do you need?" value={job.kind} options={kinds} onPick={(kind) => alter({ kind })} />
+          <section className="print-link">
+            <h2>The link in the code</h2>
+            <LinkFields view={view} message={message} />
+          </section>
           <section className="panel">
             <h2>Words on it</h2>
             <TextField label="Headline" dir="auto" maxLength={120} value={job.headline ?? usual.headline} onText={(headline) => alter({ headline }, "headline")} />
@@ -178,10 +187,6 @@ export function PrintTool() {
               />
             ) : null}
             {job.kind === "tent" || job.sheet ? null : <Toggle label="3 mm of extra colour" on={job.bleed} onChange={(bleed) => alter({ bleed })} hint="Print shops ask for it: they cut a little inside, and no white edge is left." />}
-          </section>
-          <section className="print-link">
-            <h2>The link in the code</h2>
-            <LinkFields view={view} message={message} />
           </section>
         </>
       }
@@ -246,7 +251,7 @@ export function PrintTool() {
           )}
         </>
       }
-      phone={<CustomerPhone message={message} name={work.label.trim() || (example ? "Santos Bakery" : "")} number={number} answer={answerTo(example)} />}
+      phone={<CustomerPhone message={message} name={shop} number={number} answer={answerTo(example)} />}
     />
   );
 }

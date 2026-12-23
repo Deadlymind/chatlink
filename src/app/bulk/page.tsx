@@ -4,7 +4,8 @@ import { topics } from "@/lib/faq";
 import { fallbackCountry } from "@/lib/countries";
 import { analyzePhone } from "@/lib/phone";
 import { guessColumns, makeRows } from "@/lib/rows";
-import { Questions, QuestionsData } from "@/parts/questions";
+import { Questions } from "@/parts/questions";
+import { QuestionsData } from "@/parts/questions-data";
 import { BulkTool } from "@/tools/bulk";
 
 export const metadata: Metadata = {

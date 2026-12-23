@@ -2,10 +2,10 @@
 import { Download } from "lucide-react";
 import { useState } from "react";
 import { t } from "@/i18n";
-import { copy, fileName, save, SendMenu, useCommands } from "@/kit";
+import { copy, fileName, SendMenu, useCommands } from "@/kit";
 import { LinkFields } from "@/link/fields";
 import { UndoButtons } from "@/link/undo";
-import { isReal, useLink, useMessage, useWork } from "@/link/work";
+import { copyLink, isReal, useLink, useMessage, useShop, useWork } from "@/link/work";
 import { sample } from "@/lib/templates";
 import { CodeArt, useDrawing } from "@/parts/code";
 import { CustomerPhone } from "@/parts/customer";
@@ -15,7 +15,7 @@ import type { Part } from "@/qr/draw";
 import { Desk } from "@/shell/desk";
 import { useLocale } from "@/use-locale";
 import { answerTo } from "./answer";
-import { codePng, codeSvg, nameOf, textFile } from "./export";
+import { codePng, codeSvg, nameOf, saveFile, textFile } from "./export";
 import { Doubts, LookControls } from "./look";
 import "./qr.css";
 
@@ -26,6 +26,7 @@ export function QrTool() {
   const { work } = useWork();
   const message = useMessage();
   const view = useLink(message);
+  const shop = useShop(view);
   const drawing = useDrawing(view.url, work.look);
   const [width, setWidth] = useState<(typeof widths)[number]>(1024);
   const [lit, setLit] = useState<Part | null>(null);
@@ -34,22 +35,22 @@ export function QrTool() {
 
   const png = async () => new File([await codePng(drawing as NonNullable<typeof drawing>, width)], fileName(name, "png"), { type: "image/png" });
   const savePng = () => {
-    if (drawing && isReal(view)) void png().then((file) => save(file, file.name));
+    if (drawing && isReal(view)) void png().then((file) => saveFile(file, file.name));
   };
   const saveSvg = () => {
-    if (drawing && isReal(view)) save(textFile(codeSvg(drawing), "image/svg+xml"), fileName(name, "svg"));
+    if (drawing && isReal(view)) saveFile(textFile(codeSvg(drawing), "image/svg+xml"), fileName(name, "svg"));
   };
   const copySvg = () => {
     if (drawing && isReal(view)) void copy(codeSvg(drawing), t("SVG code copied"));
   };
-  const copyLink = () => {
-    if (isReal(view)) void copy(view.url, t("Link copied"));
+  const copyIt = () => {
+    if (isReal(view)) copyLink(view.url, message);
   };
   useCommands([
     { id: "png", title: "Download PNG", group: "Result", keys: "mod+s", run: savePng, when: !!drawing },
     { id: "svg", title: "Download SVG", group: "Result", run: saveSvg, when: !!drawing },
     { id: "copy-svg", title: "Copy SVG code", group: "Result", run: copySvg, when: !!drawing },
-    { id: "copy-link", title: "Copy link", group: "Result", keys: "mod+enter", run: copyLink },
+    { id: "copy-link", title: "Copy link", group: "Result", keys: "mod+enter", run: copyIt },
   ]);
   // Squares of 0.4 mm are the smallest that phones read without trouble.
   const smallest = drawing ? Math.max(2, Math.ceil(drawing.size * 0.4) / 10) : 0;
@@ -96,7 +97,7 @@ export function QrTool() {
           <button type="button" className="btn paper" onClick={saveSvg} disabled={!drawing}>
             Download SVG
           </button>
-          <button type="button" className="btn paper" onClick={copyLink}>
+          <button type="button" className="btn paper" onClick={copyIt}>
             Copy link
           </button>
           <button type="button" className="link-btn" onClick={copySvg} disabled={!drawing}>
@@ -105,7 +106,7 @@ export function QrTool() {
           {drawing && view.state === "ready" ? <SendMenu like={{ name: "code.png", type: "image/png" }} make={async () => [await png()]} className="link-btn" /> : null}
         </>
       }
-      phone={<CustomerPhone message={message} name={work.label.trim() || (example ? "Santos Bakery" : "")} number={view.written} answer={answerTo(example)} />}
+      phone={<CustomerPhone message={message} name={shop} number={view.written} answer={answerTo(example)} />}
     />
   );
 }

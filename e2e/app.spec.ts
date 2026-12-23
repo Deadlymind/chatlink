@@ -166,8 +166,14 @@ test("keeps links in folders, finds them, and takes nothing away for good", asyn
   await page.getByRole("searchbox", { name: "Search saved links" }).fill("cafe");
   await expect(rows).toHaveCount(1);
   await page.getByRole("searchbox", { name: "Search saved links" }).fill("");
+  // As high as a finger, and its words begin behind the glass.
+  const field = await page.getByRole("searchbox", { name: "Search saved links" }).evaluate((element) => ({ high: element.offsetHeight, start: Number.parseFloat(getComputedStyle(element).paddingInlineStart) }));
+  expect(field.high).toBeGreaterThanOrEqual(44);
+  expect(field.start).toBeGreaterThanOrEqual(36);
   await page.getByLabel("Folder", { exact: true }).selectOption("Theatre");
   await expect(rows).toHaveCount(1);
+  // The file always holds all of them, and says so.
+  await expect(page.getByRole("button", { name: "Download all links", exact: true })).toBeVisible();
   await rows.first().getByRole("button", { name: /^Box office/ }).click();
   await expect(rows.first().getByRole("img", { name: "QR code for the WhatsApp link" })).toBeVisible();
   await shoot(page, "links-open");
@@ -246,6 +252,8 @@ test("turns a list into links, repairs a row, and hands everything out", async (
 
   await press(page, "Save all to My links");
   await toast(page, "Undo");
+  await press(page, "Save all to My links");
+  await toast(page, "All of them are in My links already.");
   await page.waitForTimeout(700);
   await page.reload();
   await settle(page);
@@ -258,10 +266,15 @@ test("turns a list into links, repairs a row, and hands everything out", async (
 
 test("prints at the size of real paper", async ({ page }) => {
   await open(page, "/print/?piece=card");
-  await number(page).fill("+44 20 7946 0958");
   await words(page).fill(door);
   await page.getByText("Fill a whole sheet", { exact: true }).click();
   await expect(page.getByRole("switch", { name: "Fill a whole sheet" })).toBeChecked();
+  // The paper that lies in the printers of the country, as long as nobody has chosen another one.
+  const paper = page.getByRole("group", { name: "Paper", exact: true });
+  await number(page).fill("+1 202 555 0143");
+  await expect(paper.getByRole("radio", { name: "US Letter" })).toBeChecked();
+  await number(page).fill("+44 20 7946 0958");
+  await expect(paper.getByRole("radio", { name: "A4" })).toBeChecked();
   await shoot(page, "print-sheet");
   const pdf = (await saved(page, () => press(page, "Download PDF"))).bytes;
   const text = pdf.toString("latin1");
@@ -286,6 +299,95 @@ test("prints at the size of real paper", async ({ page }) => {
   // 85 mm at 300 dots to the inch.
   expect(png.bytes.readUInt32BE(16)).toBe(1004);
   expect(await read(page, png.bytes)).toBe(doorLink);
+
+  // Words of one's own are on the next piece too.
+  await page.getByLabel("Headline", { exact: true }).fill("Ask before you ring");
+  await page.getByText("Table tent", { exact: true }).click();
+  await expect(page.getByLabel("Headline", { exact: true })).toHaveValue("Ask before you ring");
+  await press(page, "Back to the suggested words");
+  await expect(page.getByLabel("Headline", { exact: true })).not.toHaveValue("Ask before you ring");
+});
+
+test("finds a country by the name it has at home, and keeps the list still while one types", async ({ page }) => {
+  await open(page, "/", "phone");
+  const search = page.getByRole("combobox", { name: "Search country or code…" });
+  await page.getByRole("button", { name: /Change country$/ }).first().click();
+  const sheet = page.getByRole("dialog").filter({ has: search });
+  await expect(search).toBeVisible();
+  await settle(page, 400);
+  const before = await sheet.boundingBox();
+  await search.fill("deut");
+  await expect(page.getByRole("option")).toHaveCount(1);
+  const after = await sheet.boundingBox();
+  expect(Math.abs((after?.height ?? 0) - (before?.height ?? 9999))).toBeLessThanOrEqual(1);
+  expect(Math.abs((after?.y ?? 0) - (before?.y ?? 9999))).toBeLessThanOrEqual(1);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "+49, Germany. Change country" })).toBeVisible();
+});
+
+test("says what the customer will read, and shows the customer nothing private", async ({ page }) => {
+  await open(page);
+  await number(page).fill("+44 20 7946 0958");
+  await words(page).fill("Hi, my name is {name}.");
+  await page.getByLabel("Name", { exact: true }).last().fill("Call desk");
+  await press(tool(page), "Copy link");
+  await toast(page, "Link copied. Your customer reads {name} in it.");
+  // The name of a link is for its owner: the customer sees a number, or the business on the card.
+  await page.getByRole("tab", { name: "Customer's phone" }).click();
+  const top = page.locator(".handset-top").first();
+  await expect(top).toContainText("+44 20 7946 0958");
+  await expect(top).not.toContainText("Call desk");
+  await page.waitForTimeout(700);
+  await page.goto("/website-button/");
+  await settle(page);
+  await expect(page.locator(".handset-top").first()).not.toContainText("Call desk");
+  const demo = (await saved(page, () => press(page, "Download demo page"))).bytes.toString("utf8");
+  expect(demo).not.toContain("Call desk");
+  expect(demo).not.toContain("Santos Bakery");
+  await page.goto("/contact-card/");
+  await settle(page);
+  await page.getByLabel("Business", { exact: true }).fill("Harbour Books");
+  await page.waitForTimeout(700);
+  await page.goto("/");
+  await settle(page);
+  await page.getByRole("tab", { name: "Customer's phone" }).click();
+  await expect(top).toContainText("Harbour Books");
+});
+
+test("takes a double click for one", async ({ page }) => {
+  await open(page);
+  await number(page).fill("+44 20 7946 0958");
+  await words(page).fill(door);
+  let files = 0;
+  page.on("download", () => (files += 1));
+  await page.getByRole("button", { name: "SVG", exact: true }).dblclick();
+  await expect.poll(() => files).toBe(1);
+  await page.waitForTimeout(900);
+  expect(files).toBe(1);
+  await page.getByLabel("Name", { exact: true }).fill("Door");
+  await press(page, "Save link");
+  await page.getByRole("button", { name: "Duplicate Door", exact: true }).dblclick();
+  await expect.poll(() => page.evaluate(() => (JSON.parse(localStorage.getItem("chatlink:new:links") ?? "[]") as unknown[]).length)).toBe(2);
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => (JSON.parse(localStorage.getItem("chatlink:new:links") ?? "[]") as unknown[]).length)).toBe(2);
+});
+
+test("does not claim to have kept what the browser refused", async ({ page }) => {
+  await page.addInitScript(() => {
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (this: Storage, name: string, value: string) {
+      if (name === "chatlink:new:links") throw new DOMException("No room is left", "QuotaExceededError");
+      set.call(this, name, value);
+    };
+  });
+  await open(page);
+  await number(page).fill("+44 20 7946 0958");
+  await press(page, "Save link");
+  await toast(page, "This browser does not keep it: its storage is full or switched off. Download the list on My links before you close this page.");
+  await expect(page.getByText("Link saved on this device", { exact: true })).toHaveCount(0);
+  // It is there until the page closes, so that one can take it along.
+  await page.getByRole("link", { name: "View all (1)" }).click();
+  await expect(page.getByRole("heading", { name: "1 saved link" })).toBeVisible();
 });
 
 test("gives a website a button that works on its own", async ({ page, context }) => {
@@ -344,6 +446,9 @@ test("reads a broken link, also from a picture, and repairs it", async ({ page }
   await page.getByLabel("Your link").fill("http://wa.me/+44 20 7946 0958?text=Fish & chips");
   const answer = page.getByRole("region", { name: "What we found" });
   await expect(answer).toContainText("The & in the words is not written in code.");
+  const said = Number(/^\d+/.exec((await answer.getByRole("heading", { name: /wrong with it\.$/ }).textContent()) ?? "")?.[0]);
+  expect(said).toBeGreaterThan(0);
+  await expect(answer.locator("ul").first().getByRole("listitem")).toHaveCount(said);
   await page.getByRole("button", { name: "Copy link", exact: true }).first().click();
   await expect.poll(() => clipboard(page)).toBe("https://wa.me/442079460958?text=Fish%20%26%20chips");
 
@@ -407,6 +512,12 @@ test("works on a phone, with the button at the thumb", async ({ page }) => {
   await page.goto("/bulk/");
   await settle(page);
   const rows = page.getByRole("list", { name: "The list" }).getByRole("listitem");
+  // The words come before the list, and what is wrong with somebody is not cut off.
+  const above = await page.getByLabel("Words for everybody").boundingBox();
+  const first = await rows.first().boundingBox();
+  expect((above?.y ?? 9999) + (above?.height ?? 0)).toBeLessThan(first?.y ?? 0);
+  const cut = await page.locator(':is([data-state="fault"], [data-state="check"]) .person-words > span').evaluateAll((all) => all.map((one) => one.scrollWidth - one.clientWidth));
+  expect(Math.max(...cut)).toBe(0);
   await rows.first().getByRole("button", { name: /^The mayor/ }).click();
   await expect(rows.first().getByLabel("WhatsApp number")).toBeVisible();
   await expect(page.getByRole("button", { name: "Download the list", exact: true })).toBeInViewport();
@@ -442,14 +553,17 @@ test("clears what it keeps, and gives it back", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "1 saved link" })).toBeVisible();
 });
 
-test("pictures of the pages that the usual ones leave out", async ({ page }) => {
+// "pictures of" in the name of a test would leave it out of this run.
+test("shows templates, website button and reader without anything beside the page", async ({ page }) => {
   for (const route of ["templates", "website-button"]) {
     for (const size of ["desktop", "phone"] as const) {
       await open(page, `/${route}/`, size);
       await page.waitForTimeout(800);
-      await shoot(page, `${route}.${size}`);
+      expect(await overflow(page), `${route} ${size}`).toEqual([]);
+      await shoot(page, `${route}.${size}`, size === "phone");
     }
   }
   await open(page, "/read/", "phone");
-  await shoot(page, "read.phone");
+  expect(await overflow(page)).toEqual([]);
+  await shoot(page, "read.phone", true);
 });

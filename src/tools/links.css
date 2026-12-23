@@ -10,6 +10,9 @@
     position: static;
   }
 }
+.links-desk .stage {
+  min-height: 0;
+}
 .links-tools > .field {
   flex: 0 1 190px;
 }
@@ -98,6 +101,17 @@
 .person-head.faceless {
   grid-template-columns: minmax(0, 1fr) auto;
   padding-inline-start: 4px;
+}
+.person-head.faceless .person-number {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
+}
+.in-folder {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 .person-head.faceless .person-words {
   grid-column: 1 / -1;

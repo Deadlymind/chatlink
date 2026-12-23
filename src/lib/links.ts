@@ -58,6 +58,8 @@ export function readLinks(stored: unknown): SavedLink[] {
 const store = createLocalStore<SavedLink[]>("chatlink:new:links", [], readLinks);
 export const useSavedLinks = store.use;
 export const savedLinks = store.get;
+/** False while this browser refuses to store the list: then it only lives as long as the page. */
+export const linksKept = store.kept;
 
 /** Where the classic design keeps its links and the country chosen last. This one only reads there. */
 export const classicPlaces = ["chatlink:links:v1", "chatlink:country"] as const;

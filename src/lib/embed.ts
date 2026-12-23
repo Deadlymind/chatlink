@@ -187,6 +187,7 @@ export function demoPage(embed: string, dark: boolean, name: string): string {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escapeHtml(t("Website button preview"))}</title>
 <style>
+html{scrollbar-width:thin;scrollbar-color:${line} transparent}
 body{margin:0;min-height:100vh;background:${ground};color:${ink};font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px 24px;border-bottom:1px solid ${line}}
 header b{font-size:18px}header div{display:flex;gap:14px}header i{width:44px;height:10px;border-radius:5px;background:${line}}

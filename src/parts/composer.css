@@ -158,6 +158,11 @@ html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) .editor {
   color: #0d2e22;
   font-size: 17px;
 }
+.gaps p {
+  flex-basis: 100%;
+  color: #5c4600;
+  font-size: 15px;
+}
 .gaps input:focus-visible {
   outline: 3px solid #0d2e22;
   outline-offset: 0;

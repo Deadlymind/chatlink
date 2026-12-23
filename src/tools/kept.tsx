@@ -1,10 +1,10 @@
 "use client";
-import { Check, ChevronDown, Copy, CopyPlus, Download, ExternalLink, FolderInput, Pencil, Trash2 } from "lucide-react";
+import { Check, ChevronDown, Copy, CopyPlus, Download, ExternalLink, Folder, FolderInput, Pencil, Trash2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { plural, t } from "@/i18n";
-import { copy, fileName, save } from "@/kit";
+import { fileName } from "@/kit";
 import { linkTitle } from "@/link/keep";
-import { useWork } from "@/link/work";
+import { copyLink, useWork } from "@/link/work";
 import { plainWords } from "@/lib/format";
 import { initials } from "@/lib/html";
 import { type SavedLink, saveLink } from "@/lib/links";
@@ -12,7 +12,7 @@ import { CodeArt, useDrawing } from "@/parts/code";
 import { ChatText } from "@/parts/marks";
 import { Pop } from "@/parts/pop";
 import { useLocale } from "@/use-locale";
-import { codePng, codeSvg, nameOf, textFile } from "./export";
+import { codePng, codeSvg, nameOf, saveFile, textFile } from "./export";
 
 /** A field that only writes when one is done with it: half a name of a folder is no folder. */
 function Settled({ id, label, value, list, onDone }: { id: string; label: string; value: string; list?: string; onDone: (text: string) => void }) {
@@ -75,14 +75,19 @@ export function Kept({ chosen, onChoose, open, onToggle, ...rest }: KeptProps) {
             {title}
           </span>
           <span className="person-number" data-user-content="">
-            <bdi>{link.folder}</bdi> <bdi dir="ltr">{link.label ? number : ""}</bdi>
+            {link.folder ? (
+              <span className="in-folder">
+                <Folder size={15} strokeWidth={2.5} aria-hidden="true" /> <bdi>{link.folder}</bdi>
+              </span>
+            ) : null}{" "}
+            {link.label ? <bdi dir="ltr">{number}</bdi> : null}
           </span>
           <span className="person-words" dir="auto" data-user-content="">
             <span>{plainWords(link.message).replace(/\n+/g, " ") || t("No words. The chat opens empty.")}</span>
           </span>
           <ChevronDown className="person-more" size={20} strokeWidth={2.5} aria-hidden="true" />
         </button>
-        <button type="button" className="icon-btn" aria-label={t("Copy the link of {label}", { label: title })} title={t("Copy link")} onClick={() => void copy(link.url, t("Link copied"))}>
+        <button type="button" className="icon-btn" aria-label={t("Copy the link of {label}", { label: title })} title={t("Copy link")} onClick={() => copyLink(link.url, link.message)}>
           <Copy size={20} strokeWidth={2.25} aria-hidden="true" />
         </button>
       </div>
@@ -101,7 +106,7 @@ function Details({ id, link, folders, onEdit, onTwin, onRemove }: Omit<KeptProps
     saveLink({ label, folder, country, phoneInput, digits, message, url }, link.id);
   };
   const png = () => {
-    if (drawing) void codePng(drawing, 1024).then((file) => save(file, fileName(name, "png")));
+    if (drawing) void codePng(drawing, 1024).then((file) => saveFile(file, fileName(name, "png")));
   };
   return (
     <div id={id} className="person-open" role="group" aria-labelledby={`${id}-name`}>
@@ -148,7 +153,7 @@ function Details({ id, link, folders, onEdit, onTwin, onRemove }: Omit<KeptProps
               <Download size={18} strokeWidth={2.5} aria-hidden="true" />
               <span>Download PNG</span>
             </button>
-            <button type="button" className="btn small paper" onClick={() => save(textFile(codeSvg(drawing), "image/svg+xml"), fileName(name, "svg"))}>
+            <button type="button" className="btn small paper" onClick={() => saveFile(textFile(codeSvg(drawing), "image/svg+xml"), fileName(name, "svg"))}>
               Download SVG
             </button>
           </>

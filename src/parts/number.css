@@ -16,8 +16,9 @@
   gap: 6px 14px;
 }
 .number input {
-  flex: 1 1 8ch;
-  min-width: 0;
+  /* A number one cannot see as a whole cannot be checked: on narrow phones it gets a line of its own. */
+  flex: 1 1 13ch;
+  min-width: min(100%, 13ch);
   min-height: 48px;
   padding: 0;
   border: 0;
@@ -25,6 +26,9 @@
   font-size: var(--number-size, 22px);
   font-weight: 800;
   letter-spacing: 0;
+}
+.number input[data-long] {
+  font-size: calc(var(--number-size, 22px) * 0.82);
 }
 .number input:focus {
   outline: 0;
@@ -39,6 +43,7 @@
   align-items: center;
   gap: 6px;
   max-width: 100%;
+  color: var(--soft);
   font-size: 15px;
   line-height: 1.3;
 }

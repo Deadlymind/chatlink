@@ -72,6 +72,7 @@
   min-height: 0;
   padding: 14px 12px 24px;
   overflow: hidden auto;
+  scrollbar-width: none;
 }
 .handset .said {
   max-width: 88%;
@@ -117,6 +118,7 @@
   padding: 10px 14px;
   overflow: auto;
   overflow-wrap: anywhere;
+  scrollbar-width: none;
   border-radius: 22px;
   background: #fff;
 }

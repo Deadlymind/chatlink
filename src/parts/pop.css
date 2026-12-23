@@ -27,6 +27,10 @@
     border-width: 2px 0 0;
     border-radius: 28px 28px 0 0;
   }
+  /* What is found gets shorter with every letter. The field above it must not slide down behind the keyboard. */
+  .pop:has(.find) {
+    height: 82dvh;
+  }
   .pop::backdrop {
     background: rgb(13 46 34 / 0.45);
   }

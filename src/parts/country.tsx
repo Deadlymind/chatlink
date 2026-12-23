@@ -5,6 +5,7 @@ import { t } from "@/i18n";
 import { countriesIn, type Country, type CountryCode, countryName, dialOf, findCountries, flagOf, popularCountries } from "@/lib/countries";
 import { useLocale } from "@/use-locale";
 import { Pop } from "./pop";
+import "./fields.css";
 import "./country.css";
 
 function Flag({ code }: { code: CountryCode }) {
@@ -21,7 +22,7 @@ function List({ value, onPick }: { value: CountryCode; onPick: (code: CountryCod
   const all = countriesIn(language);
   const groups = useMemo<{ title: string; from: number; items: readonly Country[] }[]>(() => {
     // Not put off until later: Enter right after the last letter has to pick what these letters find.
-    if (query.trim()) return [{ title: "", from: 0, items: findCountries(all, query) }];
+    if (query.trim()) return [{ title: "", from: 0, items: findCountries(all, query, navigator.languages) }];
     const top = popularCountries.flatMap((code) => all.find((one) => one.code === code) ?? []);
     return [
       { title: "Popular", from: 0, items: top },

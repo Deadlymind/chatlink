@@ -2,14 +2,21 @@
 import { Copy, CopyPlus, ExternalLink, Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { t } from "@/i18n";
-import { copy, toast, useCommands } from "@/kit";
-import { duplicateLink, foldersOf, putBack, removeLinks, type SavedLink, saveLink, useSavedLinks } from "@/lib/links";
+import { toast, useCommands } from "@/kit";
+import { duplicateLink, foldersOf, linksKept, putBack, removeLinks, type SavedLink, saveLink, useSavedLinks } from "@/lib/links";
 import { plainWords } from "@/lib/format";
+import { once } from "@/lib/once";
 import { useLocale } from "@/use-locale";
-import { isReal, type LinkView, useWork, workOf } from "./work";
+import { copyLink, isReal, type LinkView, useWork, workOf } from "./work";
 import "./keep.css";
 
 const full = () => toast.error(t("My links is full (500 links). Delete some links first."));
+/** Says that something is in My links now. When the browser has refused to store it, it says that instead. */
+export const sayKept = (text: string, options: Parameters<typeof toast.success>[1] = {}): void => {
+  const at = { id: "kept", ...options };
+  if (linksKept()) toast.success(text, at);
+  else toast.error(t("This browser does not keep it: its storage is full or switched off. Download the list on My links before you close this page."), { ...at, description: undefined });
+};
 
 /** Gives the link a name and keeps it on this device. */
 export function KeepLink({ view }: { view: LinkView }) {
@@ -19,7 +26,7 @@ export function KeepLink({ view }: { view: LinkView }) {
   const saved = links.find(({ id }) => id === work.editing);
   const same = !!saved && saved.digits === view.digits && saved.message === view.message && saved.label === work.label.trim() && (saved.folder ?? "") === work.folder.trim();
   const keep = (asNew: boolean) => {
-    if (!isReal(view)) return;
+    if (!isReal(view) || (asNew && !once("keep as new"))) return;
     const { phone, digits, message, url, typed, country } = view;
     const kept = saveLink({ label: work.label.trim(), folder: work.folder.trim(), country: phone?.country ?? country, phoneInput: typed, digits, message, url }, asNew ? null : saved?.id);
     if (!kept) {
@@ -27,7 +34,7 @@ export function KeepLink({ view }: { view: LinkView }) {
       return;
     }
     change("keep", { editing: kept.id });
-    toast.success(saved && !asNew ? t("Link updated") : t("Link saved on this device"), { id: "kept" });
+    sayKept(saved && !asNew ? t("Link updated") : t("Link saved on this device"));
   };
   useCommands([{ id: "keep", title: saved ? "Save changes" : "Save link", group: "Link", run: () => keep(false), also: "my links store remember", when: !same }]);
   return (
@@ -68,7 +75,11 @@ export function useLinkActions() {
   const { change } = useWork();
   return {
     open: (link: SavedLink) => change("keep", workOf(link)),
-    twin: (link: SavedLink) => (duplicateLink(link.id) ? toast.success(t("Link duplicated"), { id: "kept" }) : full()),
+    twin: (link: SavedLink) => {
+      if (!once(`twin ${link.id}`)) return;
+      if (duplicateLink(link.id)) sayKept(t("Link duplicated"));
+      else full();
+    },
     remove: (link: SavedLink) => {
       const removed = removeLinks(new Set([link.id]));
       toast(t("Link deleted"), { id: "removed", action: { label: t("Undo"), onClick: () => putBack(removed) } });
@@ -96,7 +107,7 @@ export function RecentLinks() {
             <button type="button" className="icon-btn" aria-label={t("Edit {label}", { label: linkTitle(link) })} title={t("Edit")} onClick={() => actions.open(link)}>
               <Pencil size={20} strokeWidth={2.25} aria-hidden="true" />
             </button>
-            <button type="button" className="icon-btn" aria-label={t("Copy the link of {label}", { label: linkTitle(link) })} title={t("Copy link")} onClick={() => void copy(link.url, t("Link copied"))}>
+            <button type="button" className="icon-btn" aria-label={t("Copy the link of {label}", { label: linkTitle(link) })} title={t("Copy link")} onClick={() => copyLink(link.url, link.message)}>
               <Copy size={20} strokeWidth={2.25} aria-hidden="true" />
             </button>
             <button type="button" className="icon-btn" aria-label={t("Duplicate {label}", { label: linkTitle(link) })} title={t("Duplicate")} onClick={() => actions.twin(link)}>

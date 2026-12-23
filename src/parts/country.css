@@ -31,29 +31,6 @@
 .country-pop:popover-open {
   display: grid;
 }
-.find {
-  position: relative;
-}
-.find svg {
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: 14px;
-  margin: auto;
-  pointer-events: none;
-}
-.find input {
-  width: 100%;
-  min-height: 48px;
-  padding: 8px 14px;
-  padding-inline-start: 44px;
-  border: 2px solid var(--edge-line);
-  border-radius: 24px;
-  background: var(--field);
-}
-.find input:focus-visible {
-  outline: 3px solid var(--ink);
-  outline-offset: 0;
-}
 .countries {
   overflow: auto;
   overscroll-behavior: contain;

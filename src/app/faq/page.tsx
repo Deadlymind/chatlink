@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { topics } from "@/lib/faq";
-import { Questions, QuestionsData } from "@/parts/questions";
+import { Questions } from "@/parts/questions";
+import { QuestionsData } from "@/parts/questions-data";
 import "../text.css";
 
 export const metadata: Metadata = {

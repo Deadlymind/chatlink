@@ -37,6 +37,20 @@ function verdict({ kind, faults }: Reading): string {
   return faults.length ? t("It works, but it could be better.") : t("Nothing is wrong with it.");
 }
 
+/** What was found, one line for each. */
+function Points({ faults }: { faults: Reading["faults"] }) {
+  return (
+    <ul>
+      {faults.map((fault) => (
+        <li key={fault.id} data-user-content="">
+          {fault.grave ? <CircleAlert size={22} strokeWidth={2.25} role="img" aria-label={t("Serious")} /> : <Info size={22} strokeWidth={2.25} role="img" aria-label={t("Note")} />}
+          <span>{t(fault.text, fault.values)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export type ReaderState = {
   text: string;
   write: (text: string | null) => void;
@@ -125,6 +139,8 @@ export function ReaderOut({ state, copying = true, children }: { state: ReaderSt
   const clean = reading?.clean ?? null;
   const parts = useMemo(() => (reading && clean ? linkParts(reading.phone?.digits ?? "", reading.message) : null), [reading, clean]);
   const open = reading?.faults.filter(needsYou) ?? [];
+  const grave = reading?.faults.filter((fault) => fault.grave) ?? [];
+  const notes = reading?.faults.filter((fault) => !fault.grave) ?? [];
   const takeOver = () => {
     if (!reading || !mine()) return;
     change("number", { ...(reading.phone ? { phone: reading.phone.international, country: reading.phone.country ?? country } : {}), words: { text: reading.message }, label: "", folder: "", editing: null });
@@ -138,16 +154,9 @@ export function ReaderOut({ state, copying = true, children }: { state: ReaderSt
           <div className="bubble you">
             <h3>{verdict(reading)}</h3>
             {reading.pieces.length ? <Pieces reading={reading} /> : null}
-            {reading.faults.length ? (
-              <ul>
-                {reading.faults.map((fault) => (
-                  <li key={fault.id} data-user-content="">
-                    {fault.grave ? <CircleAlert size={22} strokeWidth={2.25} role="img" aria-label={t("Serious")} /> : <Info size={22} strokeWidth={2.25} role="img" aria-label={t("Note")} />}
-                    <span>{t(fault.text, fault.values)}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
+            {grave.length ? <Points faults={grave} /> : null}
+            {grave.length && notes.length ? <h4>Worth changing too</h4> : null}
+            {notes.length ? <Points faults={notes} /> : null}
             {reading.needsCountry ? (
               <div className="reader-country">
                 <span>Country of the number</span>
@@ -177,7 +186,7 @@ export function ReaderOut({ state, copying = true, children }: { state: ReaderSt
       ) : (
         <div className="bubble you">
           <h3>{reading ? "Waiting for a link" : "One moment"}</h3>
-          <p>Paste one into the white bubble. A whole mail, a page of code or a bare phone number is fine too.</p>
+          <p>Paste one into the first bubble. A whole mail, a page of code or a bare phone number is fine too.</p>
         </div>
       )}
     </div>

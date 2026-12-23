@@ -2,7 +2,7 @@
 import { ChevronDown, CircleAlert, Copy, Download, ExternalLink, Trash2 } from "lucide-react";
 import type { KeyboardEvent } from "react";
 import { t } from "@/i18n";
-import { copy, fileName, save } from "@/kit";
+import { copy, fileName } from "@/kit";
 import { useWork } from "@/link/work";
 import type { CountryCode } from "@/lib/countries";
 import { bringsCode } from "@/lib/digits";
@@ -12,7 +12,7 @@ import { type Field, type Row, stateOf, type Trouble } from "@/lib/rows";
 import { CodeArt, useDrawing } from "@/parts/code";
 import { AreaField, TextField } from "@/parts/fields";
 import { NumberField } from "@/parts/number";
-import { codePng } from "@/tools/export";
+import { codePng, saveFile } from "@/tools/export";
 import { useLocale } from "@/use-locale";
 
 export type Cells = Partial<Record<Field, string>>;
@@ -92,7 +92,7 @@ function Editor({ id, row, own, named, onWrite, onRemove }: Omit<PersonProps, "o
     onWrite({ phone: text, ...(bringsCode(text) || country === row.country ? {} : { country }) }, "number");
   };
   const png = () => {
-    if (drawing) void codePng(drawing, 1024).then((file) => save(file, fileName(row.name, "png", `whatsapp-${phone.digits}`)));
+    if (drawing) void codePng(drawing, 1024).then((file) => saveFile(file, fileName(row.name, "png", `whatsapp-${phone.digits}`)));
   };
   return (
     <div id={id} className="person-open" role="group" aria-labelledby={`${id}-name`}>

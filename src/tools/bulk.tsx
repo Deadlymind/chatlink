@@ -11,10 +11,11 @@ import { usePeople } from "@/bulk/people";
 import type { Cells } from "@/bulk/person";
 import { type Bulk, emptyBulk, useBulk, withCell } from "@/bulk/work";
 import { plural, t } from "@/i18n";
-import { copy, fileName, isWriting, save, SendMenu, toast, useCommands, useIntake } from "@/kit";
+import { copy, fileName, isWriting, SendMenu, toast, useCommands, useIntake } from "@/kit";
 import { UndoPair } from "@/link/undo";
 import { toCsv } from "@/lib/csv";
-import { addLinks, mostLinks, removeLinks } from "@/lib/links";
+import { sayKept } from "@/link/keep";
+import { addLinks, mostLinks, onlyNew, removeLinks, savedLinks } from "@/lib/links";
 import { type Field, mostRows, type Row } from "@/lib/rows";
 import { inLanguage, templateOf } from "@/lib/templates";
 import { Composer } from "@/parts/composer";
@@ -24,7 +25,7 @@ import { Fold } from "@/parts/fold";
 import { Desk } from "@/shell/desk";
 import { useLocale } from "@/use-locale";
 import { AllCodes } from "./codes";
-import { textFile } from "./export";
+import { saveFile, textFile } from "./export";
 import "@/link/fields.css";
 import "./bulk.css";
 
@@ -134,7 +135,7 @@ export function BulkTool({ first }: { first: Row[] }) {
   const saveList = () => {
     if (!rows?.length) return;
     const file = listFile();
-    save(file, file.name);
+    saveFile(file, file.name);
   };
   const copyAll = () => {
     if (working.length) void copy(working.map(({ url }) => url).join("\n"), plural(working.length, "Copied {count} link", "Copied {count} links"));
@@ -144,21 +145,29 @@ export function BulkTool({ first }: { first: Row[] }) {
       toast(t("This is only the example. Open your own list first."), { id: "example" });
       return;
     }
-    const made = addLinks(working.map((row) => linkOf(row, base)));
-    if (!made.length) {
-      toast.error(t("My links is full (500 links). Delete some links first."));
+    // A second click, or the same list a day later, brings nobody twice.
+    const fresh = onlyNew(working.map((row) => linkOf(row, base)), savedLinks());
+    const here = working.length - fresh.length;
+    const more = <Link href="/links/">{t("Go to My links")}</Link>;
+    if (!fresh.length) {
+      toast(t("All of them are in My links already."), { id: "kept", more });
       return;
     }
-    const text = made.length < working.length ? t("Saved {saved} of {count} links. My links holds {most} at most.", { saved: made.length, count: working.length, most: mostLinks }) : plural(made.length, "Saved {count} link", "Saved {count} links");
-    toast.success(text, {
-      id: "kept",
+    const made = addLinks(fresh);
+    if (!made.length) {
+      toast.error(t("My links is full (500 links). Delete some links first."), { id: "kept", more });
+      return;
+    }
+    const text = made.length < fresh.length ? t("Saved {saved} of {count} links. My links holds {most} at most.", { saved: made.length, count: fresh.length, most: mostLinks }) : plural(made.length, "Saved {count} link", "Saved {count} links");
+    sayKept(text, {
+      description: here ? plural(here, "{count} link was already here.", "{count} links were already here.") : undefined,
       action: { label: t("Undo"), onClick: () => removeLinks(new Set(made.map(({ id }) => id))) },
-      more: <Link href="/links/">{t("Go to My links")}</Link>,
+      more,
     });
   };
   const saveTemplate = () => {
     const { head, rows: lines } = templateTable();
-    save(textFile(toCsv(head, lines), "text/csv;charset=utf-8"), fileName(t("List to fill in"), "csv"));
+    saveFile(textFile(toCsv(head, lines), "text/csv;charset=utf-8"), fileName(t("List to fill in"), "csv"));
   };
   useCommands([
     { id: "open", title: "Open a list", group: "List", keys: "mod+o", run: intake.pick, also: "csv excel import file" },
@@ -181,46 +190,48 @@ export function BulkTool({ first }: { first: Row[] }) {
       tools={<UndoPair undo={history.undo} redo={history.redo} back={history.canUndo} forth={history.canRedo} />}
       controls={
         <>
-          <div className="link-fields">
+          <div className="bulk-words link-fields">
             <div className="bubble you words-bubble">
               <Composer id="list-words" label="Words for everybody" message={words} onMessage={(text, label) => alter({ words: text }, label && `words ${label}`)} inserts={columns.slice(0, 12).map((name) => `{${name}}`)} onTemplate={(id) => alter({ words: inLanguage(templateOf(id)?.body ?? "") })} />
             </div>
+            {own ? (
+              <p className="hint" data-user-content="">
+                {plural(own, "{count} row has words of its own and keeps them.", "{count} rows have words of their own and keep them.")}
+              </p>
+            ) : null}
           </div>
-          {own ? (
-            <p className="hint" data-user-content="">
-              {plural(own, "{count} row has words of its own and keeps them.", "{count} rows have words of their own and keep them.")}
-            </p>
-          ) : null}
-          <div className="folds">
-            <Fold title="Columns">
-              {book && book.file === bulk.file && book.sheets.length > 1 ? (
-                <SelectField
-                  label="Sheet"
-                  value={bulk.sheet}
-                  options={book.sheets.map(({ name }) => ({ value: name, label: name, own: true }))}
-                  onPick={(name) => {
-                    const sheet = book.sheets.find((one) => one.name === name);
-                    if (sheet) show(sheet, bulk.file);
+          <div className="bulk-more">
+            <div className="folds">
+              <Fold title="Columns">
+                {book && book.file === bulk.file && book.sheets.length > 1 ? (
+                  <SelectField
+                    label="Sheet"
+                    value={bulk.sheet}
+                    options={book.sheets.map(({ name }) => ({ value: name, label: name, own: true }))}
+                    onPick={(name) => {
+                      const sheet = book.sheets.find((one) => one.name === name);
+                      if (sheet) show(sheet, bulk.file);
+                    }}
+                  />
+                ) : null}
+                <Columns table={table} mapping={mapping} country={country} onMap={(next) => alter({ mapping: next })} onCountry={(next) => alter({ country: next })} />
+              </Fold>
+              <Fold title="The list as text">
+                <AsText
+                  table={table}
+                  onTable={({ table: next, left, quote }) => {
+                    alter({ table: next, mapping: null, left, quote }, "text");
+                    people.close();
                   }}
                 />
-              ) : null}
-              <Columns table={table} mapping={mapping} country={country} onMap={(next) => alter({ mapping: next })} onCountry={(next) => alter({ country: next })} />
-            </Fold>
-            <Fold title="The list as text">
-              <AsText
-                table={table}
-                onTable={({ table: next, left, quote }) => {
-                  alter({ table: next, mapping: null, left, quote }, "text");
-                  people.close();
-                }}
-              />
-            </Fold>
-          </div>
-          <div className="bulk-start">
-            <button type="button" className="link-btn" onClick={saveTemplate}>
-              Download a template
-            </button>
-            <p className="hint">CSV, Excel and OpenDocument files up to 5 MB, or rows copied from a spreadsheet and pasted here.</p>
+              </Fold>
+            </div>
+            <div className="bulk-start">
+              <button type="button" className="link-btn" onClick={saveTemplate}>
+                Download a template
+              </button>
+              <p className="hint">CSV, Excel and OpenDocument files up to 5 MB, or rows copied from a spreadsheet and pasted here.</p>
+            </div>
           </div>
         </>
       }

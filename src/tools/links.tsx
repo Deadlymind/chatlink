@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { accept, fromFile, Refusal } from "@/bulk/open";
 import { plural, t } from "@/i18n";
-import { fileName, save, toast, useCommands, useIntake } from "@/kit";
-import { useLinkActions } from "@/link/keep";
+import { fileName, toast, useCommands, useIntake } from "@/kit";
+import { sayKept, useLinkActions } from "@/link/keep";
 import { loadPhones, useHomeCountry, useWritten } from "@/link/phones";
+import { shopName } from "@/link/seeds";
 import { useWork } from "@/link/work";
 import { toCsv } from "@/lib/csv";
 import { addLinks, foldersOf, linksFrom, linksHead, linksRows, mostLinks, moveBack, moveLinks, onlyNew, type Order, pickLinks, putBack, removeLinks, savedLinks, useSavedLinks } from "@/lib/links";
@@ -20,7 +21,7 @@ import { Desk } from "@/shell/desk";
 import { useLocale } from "@/use-locale";
 import { answerTo } from "./answer";
 import { AllCodes } from "./codes";
-import { textFile } from "./export";
+import { saveFile, textFile } from "./export";
 import { Kept, Marked } from "./kept";
 import "@/parts/chats.css";
 import "./links.css";
@@ -41,7 +42,7 @@ export function LinksTool() {
   const home = useHomeCountry();
   const written = useWritten();
   const router = useRouter();
-  const { change } = useWork();
+  const { work, change } = useWork();
   const actions = useLinkActions();
   const more = useMore();
   const [query, setQuery] = useState("");
@@ -69,7 +70,7 @@ export function LinksTool() {
   };
   const csv = () => toCsv(linksHead, linksRows(some));
   const saveList = () => {
-    if (some.length) save(textFile(csv(), "text/csv;charset=utf-8"), fileName(t("Saved links"), "csv"));
+    if (some.length) saveFile(textFile(csv(), "text/csv;charset=utf-8"), fileName(t("Saved links"), "csv"));
   };
   const make = () => {
     // The number stays: a new link is mostly another sentence for the same shop.
@@ -107,7 +108,7 @@ export function LinksTool() {
       ].filter(Boolean);
       const description = left.length ? left.map((line) => <span key={line as string}>{line} </span>) : undefined;
       if (!made.length) toast(t("There is nothing new in this list."), { id: "brought", description });
-      else toast.success(plural(made.length, "Added {count} link", "Added {count} links"), { id: "brought", description, action: { label: t("Undo"), onClick: () => removeLinks(new Set(made.map(({ id }) => id))) } });
+      else sayKept(plural(made.length, "Added {count} link", "Added {count} links"), { id: "brought", description, action: { label: t("Undo"), onClick: () => removeLinks(new Set(made.map(({ id }) => id))) } });
     } catch (error) {
       toast.error(error instanceof Refusal ? error.message : t("Could not read this file."), { id: "brought" });
     }
@@ -130,7 +131,7 @@ export function LinksTool() {
         <div className="stage list-stage">
           <header className="list-head">
             <div>
-              <h2 data-user-content="">{stored ? plural(links.length, "{count} saved link", "{count} saved links") : t("Saved links")}</h2>
+              <h2 data-user-content="">{links.length ? plural(links.length, "{count} saved link", "{count} saved links") : t("Saved links")}</h2>
               <p data-user-content="" role="status">
                 {found.length < links.length ? plural(links.length, "{shown} of {count} link shown", "{shown} of {count} links shown", { shown: found.length }) : null}
               </p>
@@ -228,7 +229,7 @@ export function LinksTool() {
         <>
           <button type="button" className="btn paper" onClick={saveList} disabled={!links.length}>
             <Download size={20} strokeWidth={2.25} aria-hidden="true" />
-            <span>{marked.length ? "Download the chosen ones" : "Download the list"}</span>
+            <span>{marked.length ? "Download the chosen ones" : found.length < links.length ? "Download all links" : "Download the list"}</span>
           </button>
           <AllCodes title={marked.length ? "QR codes of the chosen ones" : undefined} links={some.map((link) => ({ name: link.label, digits: link.digits, url: link.url }))} name={t("QR codes")} list={csv} />
           {links.length ? (
@@ -267,7 +268,7 @@ export function LinksTool() {
       }
       phone={
         shown ? (
-          <CustomerPhone message={shown.message} name={shown.label} number={written(shown.digits)} answer={answerTo(false)} />
+          <CustomerPhone message={shown.message} name={shopName(work)} number={written(shown.digits)} answer={answerTo(false)} />
         ) : (
           <CustomerPhone message={t("Hello, are you open today?")} name={t("Your shop")} number="" answer={answerTo(false)} />
         )

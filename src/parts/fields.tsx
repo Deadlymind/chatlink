@@ -1,6 +1,7 @@
 "use client";
 import { type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes, useId, useState } from "react";
 import { t } from "@/i18n";
+import { latinDigits } from "@/lib/digits";
 import { fullHex, isHex } from "@/qr/colour";
 import { useLocale } from "@/use-locale";
 import "./fields.css";
@@ -97,12 +98,15 @@ export function Choice<T extends string | number>({ label, value, options, onPic
   );
 }
 
+/** "12,5" and "١٢" are numbers too. */
+const numberIn = (text: string): number => Number(latinDigits(text).replace(/[,٫]/, "."));
+
 /** A slider with a field for the exact number. The field keeps what is being typed until it makes sense. */
 export function SliderField({ label, hint, value, min, max, step = 1, unit, onNumber }: { label: string; hint?: ReactNode; value: number; min: number; max: number; step?: number; unit?: string; onNumber: (value: number) => void }) {
   const id = useId();
   const [typing, setTyping] = useState<string | null>(null);
   const give = (text: string) => {
-    const number = Number(text.replace(",", "."));
+    const number = numberIn(text);
     if (text.trim() && Number.isFinite(number) && number >= min && number <= max) onNumber(number);
   };
   return (
@@ -121,7 +125,7 @@ export function SliderField({ label, hint, value, min, max, step = 1, unit, onNu
             give(event.target.value);
           }}
           onBlur={() => {
-            const number = Number((typing ?? "").replace(",", "."));
+            const number = numberIn(typing ?? "");
             if (typing?.trim() && Number.isFinite(number)) onNumber(Math.min(max, Math.max(min, number)));
             setTyping(null);
           }}

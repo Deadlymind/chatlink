@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { drawQr, defaultLook, type Drawing } from "@/qr/draw";
 import { type Item, type Page, pageToSvg } from "./page";
 import { pagesToPdf } from "./pdf";
-import { defaultJob, facts, flap, type Job, type Kind, layOut, papers, pieceOf, planSheet, roughSetter, sizeOf, type Words } from "./pieces";
+import { defaultJob, facts, flap, type Job, type Kind, layOut, paperOf, papers, pieceOf, planSheet, roughSetter, sizeOf, type Words } from "./pieces";
 
 const drawing = drawQr("https://wa.me/12025550143?text=Hi%2C%20can%20you%20keep%20a%20rye%20loaf%20for%20me%20until%20five%3F", defaultLook) as Drawing;
 const words: Words = { headline: "Closed? Ask anyway.", line: "Scan the code. The first words are already typed.", number: "+1 202 555 0143", rtl: false };
@@ -19,6 +19,11 @@ describe("pieces of paper", () => {
     expect(sizeOf(job({ kind: "tent" })).height * 3 + flap).toBeCloseTo(297);
   });
 
+  it("lie on the paper that people have in that country", () => {
+    expect(["US", "CA", "MX", "PH", "GB", "DE", "JP", "BR"].map(paperOf)).toEqual(["Letter", "Letter", "Letter", "Letter", "A4", "A4", "A4", "A4"]);
+    // A third of a sheet of letter paper, after the flap.
+    expect(sizeOf(job({ kind: "tent", paper: "Letter" }))).toEqual({ width: 215.9, height: (279.4 - 15) / 3 });
+  });
   it("fit on a sheet as often as one can count by hand", () => {
     // 210 mm less 2 × 8 for the edge: two cards of 85. 297 less 16: five of 55.
     expect(planSheet(job({ kind: "card" }))).toMatchObject({ columns: 2, rows: 5 });
@@ -58,6 +63,20 @@ describe("pieces of paper", () => {
             const apart = item.x + width * item.size <= code.x + 0.05 || item.x >= code.x + code.size - 0.05 || item.y <= code.y + 0.05 || item.y - 0.72 * item.size >= code.y + code.size - 0.05;
             expect(apart, note).toBe(true);
           }
+        }
+      }
+    }
+  });
+
+  it("never tear the number over two lines, whatever the paper and the shape", () => {
+    for (const kind of kinds) {
+      for (const cut of ["bubble", "round", "square"] as const) {
+        for (const number of ["+1 202 555 0143", "+44 20 7946 0958", "+49 171 1234567"]) {
+          const one = job({ kind, cut });
+          const text = { ...words, number };
+          const piece = kind === "tent" ? layOut(one, drawing, text, roughSetter).placed[0].piece : pieceOf(one, drawing, text, roughSetter);
+          const lines = piece.items.flatMap((item) => (item.kind === "words" ? [item.text.replace(/\s/g, " ")] : []));
+          expect(lines, `${kind} ${cut}`).toContain(number);
         }
       }
     }

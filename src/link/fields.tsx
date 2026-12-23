@@ -5,7 +5,7 @@ import { useState } from "react";
 import { t } from "@/i18n";
 import { plainWords } from "@/lib/format";
 import { pickLinks, type SavedLink, useSavedLinks } from "@/lib/links";
-import { withFill } from "@/lib/templates";
+import { sample, withFill } from "@/lib/templates";
 import { Composer } from "@/parts/composer";
 import { NumberField } from "@/parts/number";
 import { Pop } from "@/parts/pop";
@@ -95,6 +95,7 @@ export function LinkFields({ view, message, label = "What your customer will say
           onMessage={(text, step) => change("words", { words: { text } }, step)}
           onFill={(gap, value) => change("words", (now) => ({ words: withFill(now.words, gap, value) }), `gap ${gap}`)}
           onTemplate={(template) => change("words", { words: { text: "", template } })}
+          example={work.words.template === sample.id}
         />
       </div>
       <SavedPick onPick={(link) => change("words", workOf(link))} />

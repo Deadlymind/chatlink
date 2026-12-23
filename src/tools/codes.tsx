@@ -2,11 +2,13 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { plural, t } from "@/i18n";
-import { fileName, save, toast, useCommands } from "@/kit";
+import { fileName, toast, useCommands } from "@/kit";
 import { useWork } from "@/link/work";
+import { once } from "@/lib/once";
 import { Choice } from "@/parts/fields";
 import { useLocale } from "@/use-locale";
 import { type CodeKind, type Coded, codesZip } from "./archive";
+import { saveFile } from "./export";
 import "./codes.css";
 
 const kinds: readonly { value: CodeKind; label: string }[] = [
@@ -37,13 +39,13 @@ export function AllCodes({ links, name, list, title = "All QR codes in one archi
     [],
   );
   const make = async () => {
-    if (!links.length || drawn !== null) return;
+    if (!links.length || drawn !== null || !once("codes")) return;
     stop.current = false;
     setDrawn(0);
     try {
       const made = await codesZip(links, { look: work.look, kind, list: list(), onDone: setDrawn, stopped: () => stop.current });
       if (!made) return;
-      save(made.archive, fileName(name, "zip"));
+      saveFile(made.archive, fileName(name, "zip"));
       if (made.dense) toast(plural(made.dense, "{count} link is too long for a QR code. Shorten its words.", "{count} links are too long for a QR code. Shorten their words."), { id: "dense" });
     } catch {
       toast.error(t("The file could not be made."), { id: "file" });
@@ -73,7 +75,8 @@ export function AllCodes({ links, name, list, title = "All QR codes in one archi
             type="button"
             className="btn small paper"
             onClick={() => {
-              stop.current = true;
+              // It appears where the other button was: the second click of a double click must not stop what the first began.
+              if (once("codes")) stop.current = true;
             }}
           >
             Stop
