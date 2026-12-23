@@ -95,22 +95,37 @@
   border-top: 2px solid var(--line);
 }
 .person-line {
+  position: relative;
   display: flex;
   align-items: center;
-  padding-inline-end: 8px;
 }
+/* The whole row unfolds; the button to copy lies on top of it. */
 .person-head {
+  position: relative;
   flex: 1;
   min-width: 0;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   column-gap: 14px;
-  padding: 12px 8px 12px 16px;
+  padding-block: 12px;
+  padding-inline: 16px 100px;
   text-align: start;
 }
-[dir="rtl"] .person-head {
-  padding: 12px 16px 12px 8px;
+.person-head:last-child {
+  padding-inline-end: 52px;
+}
+.person-line > .icon-btn {
+  position: absolute;
+  inset-inline-end: 46px;
+}
+.person-more {
+  position: absolute;
+  top: calc(50% - 10px);
+  inset-inline-end: 18px;
+}
+[aria-expanded="true"] > .person-more {
+  transform: rotate(180deg);
 }
 .person-head:hover {
   background: color-mix(in srgb, var(--ground) 45%, transparent);
@@ -136,7 +151,7 @@
 .person-name {
   font-weight: 800;
 }
-.person-name:nth-last-child(2) {
+.person-name:nth-last-child(3) {
   grid-column: 2 / -1;
 }
 .person-number,
@@ -154,10 +169,10 @@
 .person-words svg {
   flex: none;
 }
-.person.fault .person-words {
+[data-state="fault"] .person-words {
   color: var(--fault);
 }
-.person.check .person-words {
+[data-state="check"] .person-words {
   color: var(--warn);
 }
 .person-open {

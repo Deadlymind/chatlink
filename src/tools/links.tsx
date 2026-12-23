@@ -1,5 +1,5 @@
 "use client";
-import { Download, FolderOpen, Plus, Search, Trash2 } from "lucide-react";
+import { CircleAlert, Download, FolderOpen, Plus, Search, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -140,6 +140,12 @@ export function LinksTool() {
               <span>Add from a list</span>
             </button>
           </header>
+          {links.length >= mostLinks ? (
+            <p className="list-note" data-user-content="">
+              <CircleAlert size={20} strokeWidth={2.25} aria-hidden="true" />
+              <span>{t("All {count} places are taken. New links, also those from the classic design, only fit in when you delete some.", { count: mostLinks })}</span>
+            </p>
+          ) : null}
           {!stored ? null : !links.length ? (
             <div className="list-ask">
               <h3>No saved links yet</h3>

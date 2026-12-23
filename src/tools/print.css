@@ -1,3 +1,6 @@
+.print-desk {
+  --stage: 460px;
+}
 .kinds > div {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));

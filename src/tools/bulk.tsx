@@ -25,6 +25,7 @@ import { Desk } from "@/shell/desk";
 import { useLocale } from "@/use-locale";
 import { AllCodes } from "./codes";
 import { textFile } from "./export";
+import "@/link/fields.css";
 import "./bulk.css";
 
 const none: readonly Row[] = [];
@@ -35,7 +36,7 @@ export function BulkTool({ first }: { first: Row[] }) {
   useLocale();
   const tools = useBulk(first);
   const { bulk, alter, example, table, words, mapping, country, rows, history } = tools;
-  const people = usePeople(rows ?? none, example);
+  const people = usePeople(rows ?? none);
   const working = useMemo(() => (rows ?? none).filter(({ url }) => url), [rows]);
   const coded = useMemo(() => working.map(({ name, url, phone }) => ({ name, url, digits: phone.digits })), [working]);
   /** All sheets of the workbook that was opened last. */

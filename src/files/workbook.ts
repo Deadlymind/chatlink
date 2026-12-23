@@ -97,7 +97,7 @@ async function openDocument(parts: Map<string, () => Promise<string>>): Promise<
           type === "float"
             ? wholeNumber(attribute(cell, "value") ?? "")
             : [...content.replace(/<office:annotation\b[\s\S]*?<\/office:annotation>/g, "").matchAll(/<text:p\b[^>]*?(?:\/>|>([\s\S]*?)<\/text:p>)/g)]
-                .map(([, line]) => plain((line ?? "").replace(/<text:s\b[^>]*?(?:text:c="(\d+)")?[^>]*\/>/g, (_, count?: string) => " ".repeat(Number(count ?? 1))).replace(/<text:line-break\s*\/>/g, "\n").replace(/<text:tab\s*\/>/g, "\t").replace(/<[^>]+>/g, "")))
+                .map(([, line]) => plain((line ?? "").replace(/<text:s\b[^>]*\/>/g, (tag) => " ".repeat(Math.min(Number(attribute(tag, "c") ?? 1), 100))).replace(/<text:line-break\s*\/>/g, "\n").replace(/<text:tab\s*\/>/g, "\t").replace(/<[^>]+>/g, "")))
                 .join("\n");
         // Empty cells at the end of a row are written as one that repeats a thousand times.
         const times = Math.min(Number(attribute(cell, "number-columns-repeated") ?? 1), text ? mostColumns : 40);

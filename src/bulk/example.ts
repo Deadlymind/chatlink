@@ -13,8 +13,6 @@ export const exampleTable = (): Table => ({
     [t("Night shift"), "0491 570 156", "AU", ""],
   ],
 });
-/** The row that stands open at the beginning, because there is something to repair. */
-export const exampleOpen = 3;
 export const exampleWords = (): string => t("Hi {name}, your {order} is ready. We are here until six.");
 
 /** A file to start with: every column this page knows, and one more for the words. */

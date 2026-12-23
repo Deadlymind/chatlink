@@ -79,6 +79,7 @@
     background: var(--ground);
     color: var(--ink);
     font: 400 17px/1.5 var(--type);
+    scrollbar-color: var(--edge-line) transparent;
   }
   main {
     flex: 1;

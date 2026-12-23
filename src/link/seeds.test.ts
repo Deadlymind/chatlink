@@ -1,0 +1,73 @@
+import { describe, expect, it } from "vitest";
+import { buttonSeed, cardSeed, classicWork, fresh, isUntouched, readWork, shown, withClassic, type Work } from "./seeds";
+
+/** What the classic design writes at the first look at its two pages, before anybody has done anything. */
+const classicButton = {
+  message: "Hello! I have a question.",
+  color: "#1fa855",
+  position: "right",
+  size: "md",
+  offset: 20,
+  label: "Chat with us",
+  showLabel: false,
+  welcomeEnabled: true,
+  agentName: "Support team",
+  welcomeText: "Hi there 👋\nHow can we help you today?",
+  welcomeDelay: 3,
+  rememberDismiss: true,
+  digits: "",
+  phoneInput: "",
+  country: "US",
+};
+const classicCard = { name: "Maria Santos", title: "Owner", company: "Santos Bakery", message: "Hi Maria! I'd like to place an order.", email: "", website: "", address: "", accent: "#1fa855", theme: "light", showQr: true, buttonText: "Message on WhatsApp", phoneInput: "", country: "US" };
+const text = (value: object) => JSON.stringify(value);
+const take = (now: Work, part: "button" | "card", value: object): Work => ({ ...now, ...withClassic(now, part, text(value), "US") });
+
+describe("button and card of the classic design", () => {
+  it("are nobody's work as long as nothing was changed there", () => {
+    expect(classicWork("button", text(classicButton))).toBeNull();
+    expect(classicWork("card", text(classicCard))).toBeNull();
+    expect([null, "", "{", "5"].map((broken) => classicWork("button", broken))).toEqual([null, null, null, null]);
+    expect(classicWork("button", text({ ...classicButton, phoneInput: "202 555 0143" }))).not.toBeNull();
+    expect(classicWork("button", text({ ...classicButton, showLabel: true }))).not.toBeNull();
+    // Written by the owner, although it reads like the example.
+    expect(classicWork("card", text({ ...classicCard, edited: { name: true } }))).not.toBeNull();
+  });
+
+  it("look here the way they were left there", () => {
+    const button = { ...classicButton, color: "#7c3aed", position: "left", size: "lg", offset: 44, label: "Frag uns", welcomeText: "Hallo!", welcomeDelay: 0, rememberDismiss: false, edited: { label: true, welcomeText: true } };
+    const work = take(fresh, "button", button);
+    expect(work.button).toMatchObject({ color: "#7c3aed", position: "left", size: "lg", offset: 44, label: "Frag uns", showLabel: false, welcomeText: "Hallo!", welcomeDelay: 0, rememberDismiss: false, own: null, team: false, hours: false });
+    const card = take(fresh, "card", { ...classicCard, name: "Ana Grün", theme: "dark", showQr: false, accent: "#e11d48", website: "gruen.example" });
+    expect(card.card).toMatchObject({ name: "Ana Grün", theme: "dark", showQr: false, accent: "#e11d48", website: "gruen.example", company: "Santos Bakery" });
+  });
+
+  it("bring their number: for everything when there is none yet, and otherwise only for themselves", () => {
+    const first = take(fresh, "button", { ...classicButton, phoneInput: "020 7946 0958", country: "GB" });
+    expect(first).toMatchObject({ phone: "020 7946 0958", country: "GB" });
+    expect(first.button.own).toBeNull();
+    // The same number once more needs no place of its own.
+    expect(take(first, "card", { ...classicCard, phoneInput: "020 7946 0958", country: "GB" }).card.own).toBeNull();
+    const other = take(first, "card", { ...classicCard, phoneInput: "0171 1234567", country: "DE" });
+    expect(other).toMatchObject({ phone: "020 7946 0958", country: "GB" });
+    expect(other.card.own).toEqual({ phone: "0171 1234567", country: "DE" });
+  });
+});
+
+describe("work in the drawer", () => {
+  it("comes back as it was, also when half of it is broken", () => {
+    const work: Work = { ...fresh, phone: "020 7946 0958", country: "GB", words: { text: "Hi {name}", base: "Hi {name}", fills: { name: "Ana" } }, label: "Door", folder: "Shop", editing: "x" };
+    expect(readWork(JSON.parse(text(work)))).toEqual({ ...work, button: { ...buttonSeed, edited: {} }, card: { ...cardSeed, edited: {} } });
+    for (const broken of [null, 5, [], { words: 3, look: "x", print: [], button: { people: [null, 4], week: [1] }, card: { theme: "pink" }, country: "Atlantis" }]) {
+      const read = readWork(broken);
+      expect(read.country).toBeNull();
+      expect([read.look, read.print, read.button.week, read.card.theme]).toEqual([fresh.look, fresh.print, buttonSeed.week, "light"]);
+    }
+  });
+  it("knows what is still an example", () => {
+    expect([isUntouched(fresh, "button"), isUntouched(fresh, "card")]).toEqual([true, true]);
+    expect(isUntouched({ ...fresh, card: { ...cardSeed, name: "Ana" } }, "card")).toBe(false);
+    expect(shown({ ...cardSeed, name: "" }, cardSeed, "name")).toBe("");
+    expect(shown(cardSeed, cardSeed, "title")).toBe("Owner");
+  });
+});

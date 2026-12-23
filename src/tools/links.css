@@ -1,4 +1,7 @@
 /* A list and what to do with it: two columns are enough. */
+.links-desk {
+  --stage: 444px;
+}
 @media (min-width: 821px) {
   .links-desk {
     grid-template: "head head" auto "stage side" auto "controls side" 1fr / minmax(0, 1fr) minmax(290px, 340px);

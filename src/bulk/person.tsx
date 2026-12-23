@@ -1,5 +1,5 @@
 "use client";
-import { CircleAlert, Copy, Download, ExternalLink, Trash2 } from "lucide-react";
+import { ChevronDown, CircleAlert, Copy, Download, ExternalLink, Trash2 } from "lucide-react";
 import type { KeyboardEvent } from "react";
 import { t } from "@/i18n";
 import { copy, fileName, save } from "@/kit";
@@ -49,7 +49,7 @@ export function Person({ row, open, ...rest }: PersonProps) {
   const trouble = row.fault ?? row.doubts[0];
   const id = `row-${row.at}`;
   return (
-    <li className={`person ${state}${open ? " open" : ""}`}>
+    <li className="person" data-state={state}>
       <div className="person-line">
         <button id={`${id}-head`} type="button" className="person-head" aria-expanded={open} aria-controls={open ? id : undefined} onClick={rest.onToggle} onKeyDown={walk}>
           <span className="face" aria-hidden="true" translate="no">
@@ -67,6 +67,7 @@ export function Person({ row, open, ...rest }: PersonProps) {
             {trouble ? <CircleAlert size={18} strokeWidth={2.5} aria-hidden="true" /> : null}
             <span>{trouble ? say(trouble) : plainWords(row.message).replace(/\n+/g, " ") || t("No words. The chat opens empty.")}</span>
           </span>
+          <ChevronDown className="person-more" size={20} strokeWidth={2.5} aria-hidden="true" />
         </button>
         {row.url ? (
           <button type="button" className="icon-btn" aria-label={t("Copy the link of {label}", { label: title })} title={t("Copy link")} onClick={() => void copy(row.url, t("Link copied"))}>

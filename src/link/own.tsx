@@ -3,6 +3,7 @@ import { NumberField } from "@/parts/number";
 import { useHomeCountry } from "./phones";
 import type { Own } from "./seeds";
 import { type LinkView, useNumber, useWork } from "./work";
+import "./fields.css";
 
 /**
  * The number of a tool. Usually it is the one of the link, so that nobody types it twice; a button or a card

@@ -10,8 +10,9 @@
 .editor {
   overflow: auto;
   max-height: min(48vh, 420px);
-  margin-inline: -6px;
-  padding-inline: 6px;
+  /* The letters reach a little below their last line; without room for that a scroll bar would appear. */
+  margin: 0 -6px -0.3em;
+  padding: 0 6px 0.3em;
   font-family: var(--type);
   font-size: var(--words-size, 22px);
   line-height: 1.26;

@@ -1,5 +1,5 @@
 "use client";
-import { Check, Copy, CopyPlus, Download, ExternalLink, FolderInput, Pencil, Trash2 } from "lucide-react";
+import { Check, ChevronDown, Copy, CopyPlus, Download, ExternalLink, FolderInput, Pencil, Trash2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { plural, t } from "@/i18n";
 import { copy, fileName, save } from "@/kit";
@@ -62,7 +62,7 @@ export function Kept({ chosen, onChoose, open, onToggle, ...rest }: KeptProps) {
   const title = linkTitle(link);
   const id = `link-${link.id}`;
   return (
-    <li className={`person${open ? " open" : ""}`}>
+    <li className="person">
       <div className="person-line">
         <label className="face-box">
           <input type="checkbox" checked={chosen} aria-label={t("Choose {label}", { label: title })} onChange={(event) => onChoose(event.target.checked)} />
@@ -80,6 +80,7 @@ export function Kept({ chosen, onChoose, open, onToggle, ...rest }: KeptProps) {
           <span className="person-words" dir="auto" data-user-content="">
             <span>{plainWords(link.message).replace(/\n+/g, " ") || t("No words. The chat opens empty.")}</span>
           </span>
+          <ChevronDown className="person-more" size={20} strokeWidth={2.5} aria-hidden="true" />
         </button>
         <button type="button" className="icon-btn" aria-label={t("Copy the link of {label}", { label: title })} title={t("Copy link")} onClick={() => void copy(link.url, t("Link copied"))}>
           <Copy size={20} strokeWidth={2.25} aria-hidden="true" />

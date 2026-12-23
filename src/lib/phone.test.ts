@@ -1,0 +1,114 @@
+import { getCountries, getCountryCallingCode } from "libphonenumber-js/max";
+import { describe, expect, it } from "vitest";
+import { countriesIn, countryCodes, countryFrom, dialOf, findCountries, popularCountries } from "./countries";
+import { digitsOf, latinDigits } from "./digits";
+import { analyzePhone, cleanPhoneInput } from "./phone";
+
+/** The digits on the right are written down by hand after the plan of each country, not taken from the program. */
+describe("numbers as people write them", () => {
+  it.each([
+    // Germany, in every way of writing.
+    ["+49 (0)30 123456", "US", "4930123456"],
+    ["0171 1234567", "DE", "491711234567"],
+    ["0171/1234567", "DE", "491711234567"],
+    ["0171-123 45 67", "DE", "491711234567"],
+    ["0049 171 1234567", "US", "491711234567"],
+    ["0049 (0) 171 1234567", "FR", "491711234567"],
+    ["(+49) 171/1234567", "FR", "491711234567"],
+    ["tel:+49-171-1234567", "US", "491711234567"],
+    ["\u202a+49 171 1234567\u202c", "US", "491711234567"],
+    ["0171 1234567 (mobil)", "DE", "491711234567"],
+    // Copied out of a link, or out of a spreadsheet that keeps whole numbers as decimals.
+    ["491711234567", "DE", "491711234567"],
+    ["491711234567.0", "DE", "491711234567"],
+    ["491711234567,00", "DE", "491711234567"],
+    // Digits of other scripts.
+    ["٠١٧١ ١٢٣٤٥٦٧", "DE", "491711234567"],
+    ["۰۱۷۱ ۱۲۳۴۵۶۷", "DE", "491711234567"],
+    ["०१७१ १२३४५६७", "DE", "491711234567"],
+    ["০১৭১ ১২৩৪৫৬৭", "DE", "491711234567"],
+    ["０１７１　１２３４５６７", "DE", "491711234567"],
+    ["＋４９ １７１ １２３４５６７", "US", "491711234567"],
+    ["٠٠٤٩ ١٧١ ١٢٣٤٥٦٧", "EG", "491711234567"],
+    // Other countries, other habits.
+    ["+44 (0)20 7946 0958", "US", "442079460958"],
+    ["020 7946 0958", "GB", "442079460958"],
+    ["07700 900123", "GB", "447700900123"],
+    ["(202) 555-0143", "US", "12025550143"],
+    ["1-202-555-0143", "US", "12025550143"],
+    ["202.555.0143", "CA", "12025550143"],
+    ["01 99 00 12 34", "FR", "33199001234"],
+    ["0491 570 156", "AU", "61491570156"],
+    // Australia dials out with 0011, not with 00.
+    ["0011 49 171 1234567", "AU", "491711234567"],
+    // Italy keeps its zero.
+    ["06 1234 5678", "IT", "390612345678"],
+    ["+39 06 1234 5678", "US", "390612345678"],
+    ["8 912 345-67-89", "RU", "79123456789"],
+    ["06 30 123 4567", "HU", "36301234567"],
+    // Argentina writes 15 where the world dials 9.
+    ["011 15-2345-6789", "AR", "5491123456789"],
+    ["098765 43210", "IN", "919876543210"],
+    ["(11) 91234-5678", "BR", "5511912345678"],
+  ])("%j, %s chosen, is %s", (raw, country, digits) => {
+    const phone = analyzePhone(raw, country);
+    expect(phone).toMatchObject({ digits, status: "valid" });
+  });
+
+  it.each([
+    ["4.47912E+11", "GB"],
+    ["4,47912E+11", "GB"],
+    ["0171 1234567, 030 123456", "DE"],
+    ["0171 1234567 / 0172 7654321", "DE"],
+    ["0171 1234567\n0172 7654321", "DE"],
+    ["030 1234 x56", "DE"],
+    ["030 12345-0 / -12", "DE"],
+    ["O171 I234567 ext 12", "DE"],
+    ["l2O2555Ol43", "US"],
+    ["202 555", "US"],
+    ["+44 20 7946 0958 1234 5678", "US"],
+    ["+999 1234567", "US"],
+    ["hello", "US"],
+  ])("gives no link to %j", (raw, country) => {
+    const phone = analyzePhone(raw, country);
+    expect(phone.status).toBe("invalid");
+    expect(phone.message).not.toBe("");
+  });
+
+  it.each(["", "  ", "+", "()", "-"])("asks for more at %j", (raw) => expect(analyzePhone(raw, "DE").status).toBe("empty"));
+
+  it("believes the number, not the country chosen before", () => {
+    expect(analyzePhone("+33 1 99 00 12 34", "GB")).toMatchObject({ country: "FR", region: "FR", international: "+33 1 99 00 12 34" });
+    expect(analyzePhone("+1 416 555 0143", "US")).toMatchObject({ country: "US", region: "CA" });
+    // Both share +44, so the choice stays.
+    expect(analyzePhone("01481 960194", "GG").country).toBe("GG");
+  });
+
+  it("tells a landline from a mobile, where a country tells them apart", () => {
+    expect(analyzePhone("020 7946 0958", "GB").landline).toBe(true);
+    expect(analyzePhone("07700 900123", "GB").landline).toBeFalsy();
+    expect(analyzePhone("202 555 0143", "US").landline).toBeFalsy();
+  });
+
+  it("keeps what is typed as digits only", () => {
+    expect(cleanPhoneInput(" (0049) 171 ")).toBe("+49171");
+    expect(latinDigits("٤٢ ४२ ৪২ ４２ + ＋")).toBe("42 42 42 42 + +");
+    expect(digitsOf("+٤٤ (20)")).toBe("4420");
+  });
+});
+
+describe("countries", () => {
+  it("carries the calling codes of the phone library, for every country it knows", () => {
+    expect(Object.fromEntries([...countryCodes].sort().map((code) => [code, dialOf(code)]))).toEqual(Object.fromEntries([...getCountries()].sort().map((code) => [code, getCountryCallingCode(code) as string])));
+  });
+  it("finds them by name, by calling code and by letters, in the language of the page and in English", () => {
+    const first = (query: string, language: string) => findCountries(countriesIn(language), query)[0]?.code;
+    expect([first("germ", "en"), first("deutsch", "de"), first("49", "en"), first("+49", "en"), first("de", "en")].join()).toBe("DE,DE,DE,DE,DE");
+    expect(first("espana", "es")).toBe("ES");
+    expect(popularCountries.every((code) => countryCodes.includes(code))).toBe(true);
+  });
+  it("reads countries as people write them into lists", () => {
+    expect(["DE", "de", "Germany", "Deutschland", "+49", "0049", "UK", "USA"].map((text) => countryFrom(text, "de"))).toEqual(["DE", "DE", "DE", "DE", "DE", "DE", "GB", "US"]);
+    expect(countryFrom("Atlantis")).toBeNull();
+  });
+});

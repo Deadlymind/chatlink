@@ -2,7 +2,6 @@
 import { useMemo, useState } from "react";
 import { digitsOf, latinDigits } from "@/lib/digits";
 import { type Row, type State, stateOf, worstFirst } from "@/lib/rows";
-import { exampleOpen } from "./example";
 
 /** Which rows of the list are on the page, and which one stands open. */
 export type Filter = "all" | State;
@@ -24,12 +23,11 @@ export function findRows(rows: readonly Row[], query: string): Row[] {
   return rows.filter(({ name, message, folder, phone, input }) => (digits.length >= 3 && (phone.digits.includes(digits) || digitsOf(input).includes(digits))) || plain(`${name}\n${message}\n${folder}\n${input}`).includes(wanted));
 }
 
-export function usePeople(rows: readonly Row[], example: boolean) {
+export function usePeople(rows: readonly Row[]) {
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const [worst, setWorst] = useState(true);
-  /** Undefined as long as nobody has opened or closed a row: then the example shows how it is repaired. */
-  const [held, setHeld] = useState<Held | null | undefined>();
+  const [held, setHeld] = useState<Held | null>(null);
   const counts = useMemo(() => countStates(rows), [rows]);
   const sorted = useMemo(() => {
     const some = findRows(filter === "all" ? rows : rows.filter((row) => stateOf(row) === filter), query);
@@ -37,8 +35,7 @@ export function usePeople(rows: readonly Row[], example: boolean) {
   }, [rows, filter, query, worst]);
 
   // While a row is open, the list keeps its order: a repaired row must not run away from under one's hands.
-  const usual = held === undefined && example ? { at: exampleOpen, order: sorted.map(({ at }) => at), count: rows.length } : held;
-  const now = usual && usual.count === rows.length ? usual : null;
+  const now = held && held.count === rows.length ? held : null;
   const list = useMemo(() => (now ? now.order.map((at) => rows[at]) : sorted), [now, rows, sorted]);
   const order = () => list.map(({ at }) => at);
 
@@ -74,7 +71,7 @@ export function usePeople(rows: readonly Row[], example: boolean) {
     fresh: () => {
       setFilter("all");
       setQuery("");
-      setHeld(undefined);
+      setHeld(null);
     },
   };
 }

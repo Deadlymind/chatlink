@@ -84,21 +84,13 @@ export function findLink(pasted: string): { link: string; html: boolean } | null
 
 type Analyze = (raw: string, country: CountryCode) => PhoneResult;
 
-/** Another way to read a number that does not work as it stands: without a zero that people say but do not dial. */
-function repaired(raw: string, digits: string, country: CountryCode, analyze: Analyze): { phone: PhoneResult; fault: Fault } | null {
-  const valid = (text: string) => {
-    const result = analyze(text, country);
-    return result.status === "valid" ? result : null;
-  };
-  const zero = /^[^\d]*\d{1,3}[^\d]*\(0\)/.test(raw) ? valid(`+${digits.replace(/^(\d{1,3}?)0/, "$1")}`) : null;
-  if (zero) return { phone: zero, fault: { id: "trunk", grave: true, text: "The zero in brackets is only for calls within the country. In the link it makes a wrong number." } };
-  for (const length of [1, 2, 3]) {
-    if (digits[length] !== "0") continue;
-    const without = valid(`+${digits.slice(0, length)}${digits.slice(length + 1)}`);
-    if (without && without.digits.startsWith(digits.slice(0, length))) return { phone: without, fault: { id: "trunk", grave: true, text: "There is a zero after the country code. It is only for calls within the country and makes a wrong number here." } };
-  }
-  return null;
-}
+/** The number without the zero that people say behind the country code but do not dial, for every length a country code can have. */
+const zeroless = (digits: string): string[] => [1, 2, 3].flatMap((length) => (digits[length] === "0" ? [digits.slice(0, length) + digits.slice(length + 1)] : []));
+const trunk = (raw: string): Fault => ({
+  id: "trunk",
+  grave: true,
+  text: /^[^\d]*\d{1,3}[^\d]*\(0\)/.test(raw) ? "The zero in brackets is only for calls within the country. In the link it makes a wrong number." : "There is a zero after the country code. It is only for calls within the country and makes a wrong number here.",
+});
 
 export function readLink(pasted: string, country: CountryCode, analyze: Analyze): Reading {
   const nothing: Reading = { kind: "nothing", pieces: [], number: "", phone: null, message: "", faults: [], needsCountry: false, clean: null };
@@ -239,21 +231,25 @@ export function readLink(pasted: string, country: CountryCode, analyze: Analyze)
     invisible.lastIndex = 0;
     if (extra.length) say("signs", false, "The number carries signs that do not belong into a link: {signs}", { signs: extra.join(" ") });
     if (/\S\s+\S/.test(written.replace(invisible, "").trim())) say("spaces", true, "There are spaces in the number. Pasted into a message, the link ends at the first one.");
-    if (digits.startsWith("00")) {
-      say("exit", true, "The number starts with 00. That is for dialling and not part of the number.");
-      phone = analyze(`+${digits.slice(2)}`, country);
-    } else if (digits.startsWith("0")) {
+    const exit = digits.startsWith("00");
+    const whole = exit ? digits.slice(2) : digits;
+    if (exit) say("exit", true, "The number starts with 00. That is for dialling and not part of the number.");
+    if (!exit && digits.startsWith("0")) {
       needsCountry = true;
       say("country", true, "The number starts with 0, so its country code is missing. Choose the country and it is put in.");
       phone = analyze(digits, country);
     } else {
-      phone = analyze(`+${digits}`, country);
-      if (phone.status !== "valid") {
-        const better = repaired(plain, digits, country, analyze);
-        const local = better ? null : analyze(digits, country);
+      phone = analyze(`+${whole}`, country);
+      const others = zeroless(whole);
+      if (phone.status === "valid") {
+        // It was read without that zero, but the link still carries it.
+        if (others.includes(phone.digits)) faults.push(trunk(plain));
+      } else {
+        const better = others.map((one) => analyze(`+${one}`, country)).find(({ status }) => status === "valid");
+        const local = better || exit ? null : analyze(digits, country);
         if (better) {
-          phone = better.phone;
-          faults.push(better.fault);
+          phone = better;
+          faults.push(trunk(plain));
         } else if (local?.status === "valid") {
           needsCountry = true;
           phone = local;
@@ -291,7 +287,7 @@ export function readLink(pasted: string, country: CountryCode, analyze: Analyze)
   if (!digits) {
     const share = message !== "" && !faults.some(({ id }) => id === "placeholder");
     if (!share) say("missing", true, "There is no number in it. WhatsApp then asks whom to write to.");
-    return { kind: share ? "share" : "chat", pieces, number: written, phone: null, message, faults, needsCountry: false, clean: share ? `https://wa.me/${buildWaLink("", message).slice("https://wa.me/".length)}` : null };
+    return { kind: share ? "share" : "chat", pieces, number: written, phone: null, message, faults, needsCountry: false, clean: share ? buildWaLink("", message) : null };
   }
   const usable = phone !== null && (phone.status === "valid" || phone.status === "possible");
   return { kind: "chat", pieces, number: written, phone, message, faults: faults.sort((a, b) => Number(b.grave) - Number(a.grave)), needsCountry, clean: usable && phone ? buildWaLink(phone.digits, message) : null };
