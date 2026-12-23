@@ -167,7 +167,7 @@ test("keeps links in folders, finds them, and takes nothing away for good", asyn
   await expect(rows).toHaveCount(1);
   await page.getByRole("searchbox", { name: "Search saved links" }).fill("");
   // As high as a finger, and its words begin behind the glass.
-  const field = await page.getByRole("searchbox", { name: "Search saved links" }).evaluate((element) => ({ high: element.offsetHeight, start: Number.parseFloat(getComputedStyle(element).paddingInlineStart) }));
+  const field = await page.getByRole("searchbox", { name: "Search saved links" }).evaluate((element) => ({ high: element.getBoundingClientRect().height, start: Number.parseFloat(getComputedStyle(element).paddingInlineStart) }));
   expect(field.high).toBeGreaterThanOrEqual(44);
   expect(field.start).toBeGreaterThanOrEqual(36);
   await page.getByLabel("Folder", { exact: true }).selectOption("Theatre");
