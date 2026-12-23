@@ -86,7 +86,7 @@ function Editor({ id, row, own, named, onWrite, onRemove }: Omit<PersonProps, "o
   const { phone } = row;
   const state = !row.input ? "example" : row.url ? "ready" : "unfinished";
   // The number has its own word below its field; here stands everything else.
-  const doubts = row.doubts.filter(({ text }) => text !== phone.message);
+  const doubts = row.doubts.filter(({ text }) => text !== phone.doubt);
   const write = (text: string, country: CountryCode) => {
     // A number for one country only makes sense together with that country.
     onWrite({ phone: text, ...(bringsCode(text) || country === row.country ? {} : { country }) }, "number");

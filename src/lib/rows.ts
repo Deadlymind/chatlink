@@ -98,7 +98,7 @@ export function makeRows({ head, rows }: Table, { mapping, country: usual, messa
     });
     for (const gap of gaps) doubts.push({ text: "There is still a gap to fill: {gap}", values: { gap } });
     const usable = phone.status === "valid" || phone.status === "possible";
-    if (phone.status === "possible") doubts.push({ text: phone.message });
+    if (phone.doubt) doubts.push({ text: phone.doubt });
     if (usable) {
       const first = seen.get(phone.digits);
       if (first === undefined) seen.set(phone.digits, at);

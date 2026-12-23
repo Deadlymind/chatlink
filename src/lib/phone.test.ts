@@ -55,6 +55,16 @@ describe("numbers as people write them", () => {
     ["06 30 123 4567", "HU", "36301234567"],
     // Argentina writes 15 where the world dials 9.
     ["011 15-2345-6789", "AR", "5491123456789"],
+    ["9 11 2345-6789", "AR", "5491123456789"],
+    ["11 2345-6789", "AR", "541123456789"],
+    // Mexico without the old 1, and with it, as WhatsApp still shows it.
+    ["55 1234 5678", "MX", "525512345678"],
+    ["044 55 1234 5678", "MX", "525512345678"],
+    ["01 55 1234 5678", "MX", "525512345678"],
+    ["+52 1 55 1234 5678", "US", "5215512345678"],
+    ["0052 1 55 1234 5678", "DE", "5215512345678"],
+    ["011 52 1 55 1234 5678", "US", "5215512345678"],
+    ["5215512345678", "MX", "5215512345678"],
     ["098765 43210", "IN", "919876543210"],
     ["(11) 91234-5678", "BR", "5511912345678"],
   ])("%j, %s chosen, is %s", (raw, country, digits) => {
@@ -77,6 +87,8 @@ describe("numbers as people write them", () => {
     ["O6 1234 5678", "IT"],
     // From Thailand 001 leads abroad and 65 to Singapore. With 00 in front of it, 1 658 is Jamaica.
     ["001 65 8223 4567", "TH"],
+    // A number in the USA, written down in Mexico. Without its 1 it would be one in Monterrey.
+    ["1 (818) 555-0143", "MX"],
     ["202 555", "US"],
     ["+44 20 7946 0958 1234 5678", "US"],
     ["+999 1234567", "US"],
@@ -105,6 +117,11 @@ describe("numbers as people write them", () => {
   it("asks to look twice at digits that no operator gives out", () => {
     // Kept free for films, so nobody can be reached there.
     expect(analyzePhone("07700 900123", "GB")).toMatchObject({ digits: "447700900123", status: "possible", message: expect.stringContaining("Double-check") });
+  });
+  it("keeps the 1 of Mexico where somebody has written it, and asks for the 9 of Argentina", () => {
+    expect(analyzePhone("+521 5512345678", "US")).toMatchObject({ country: "MX", international: "+52 1 55 1234 5678" });
+    expect(analyzePhone("+54 11 2345-6789", "US").doubt).toContain("needs a 9 after +54");
+    expect([analyzePhone("+54 9 11 2345-6789", "US").doubt, analyzePhone("020 7946 0958", "GB").doubt, analyzePhone("0171 1234567", "DE").doubt]).toEqual([undefined, undefined, undefined]);
   });
   it("tells a landline from a mobile, where a country tells them apart", () => {
     expect(analyzePhone("020 7946 0958", "GB").landline).toBe(true);

@@ -17,6 +17,12 @@ describe("finding the link", () => {
 });
 
 describe("what is wrong with a link", () => {
+  it("knows the numbers of Mexico and Argentina as WhatsApp writes them", () => {
+    expect(read("https://wa.me/5215512345678")).toMatchObject({ faults: [], clean: "https://wa.me/5215512345678" });
+    expect(read("https://wa.me/5491123456789")).toMatchObject({ faults: [], clean: "https://wa.me/5491123456789" });
+    // Without the 9 it is a landline. It may be meant like that.
+    expect(read("https://wa.me/541123456789")).toMatchObject({ faults: [{ id: "possible", grave: false }], clean: "https://wa.me/541123456789" });
+  });
   it("has nothing to say about a good one", () => {
     const good = read("https://wa.me/12025550143?text=Hi%20there");
     expect(good.faults).toEqual([]);

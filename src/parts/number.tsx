@@ -45,8 +45,9 @@ function Verdict({ view: { phone, state, country, digits }, id }: { view: Number
   if (state === "example" && exampleOf(country)) text = t("This is an example number.");
   else if (state === "example" && digits) text = t("For now it is all zeros.");
   else if (state === "ready" && phone) {
-    tone = phone.status === "valid" ? "good" : "doubt";
-    if (phone.status === "valid" && phone.country && phone.country !== country) text = t("Detected country: {country}", { country: countryName(phone.country, language) });
+    tone = phone.doubt ? "doubt" : "good";
+    if (phone.doubt) text = t(phone.doubt);
+    else if (phone.country && phone.country !== country) text = t("Detected country: {country}", { country: countryName(phone.country, language) });
     else text = phone.landline ? t("Valid landline number. On WhatsApp it only works with the Business app.") : t(phone.message);
   } else if (state === "unfinished" && phone) {
     text = t(phone.message);

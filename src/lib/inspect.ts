@@ -100,7 +100,7 @@ export function readLink(pasted: string, country: CountryCode, analyze: Analyze)
     if (/^(?:tel:)?[+＋(]?[\p{Nd}\s().\-/]{6,24}$/u.test(bare)) {
       const phone = analyze(bare, country);
       const usable = phone.status === "valid" || phone.status === "possible";
-      return { ...nothing, kind: "number", pieces: [{ part: "number", text: bare }], number: bare, phone, clean: usable ? buildWaLink(phone.digits) : null, faults: usable ? [] : [{ id: "invalid", grave: true, text: phone.message }] };
+      return { ...nothing, kind: "number", pieces: [{ part: "number", text: bare }], number: bare, phone, clean: usable ? buildWaLink(phone.digits) : null, faults: !usable ? [{ id: "invalid", grave: true, text: phone.message }] : phone.doubt ? [{ id: "possible", grave: false, text: phone.doubt }] : [] };
     }
     const other = /(?:https?:\/\/)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/\S*)?/i.exec(pasted.trim())?.[0];
     if (!other || !/[/.]/.test(other)) return nothing;
@@ -258,7 +258,7 @@ export function readLink(pasted: string, country: CountryCode, analyze: Analyze)
       }
     }
     if (phone.status === "invalid") say("invalid", true, phone.message);
-    else if (phone.status === "possible") say("possible", false, phone.message);
+    else if (phone.doubt) say("possible", false, phone.doubt);
   }
 
   // The words.

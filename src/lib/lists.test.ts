@@ -61,6 +61,11 @@ describe("one link for every row", () => {
     expect(rows[4].fault ?? rows[4].doubts[0]).toBeTruthy();
     expect(rows[5].doubts.map(({ text }) => text)).toEqual(["The same number as in row {row}."]);
   });
+  it("asks to look twice at mobiles in Argentina without their 9", () => {
+    const rows = rowsOf("name,phone\nLu,11 2345-6789\nMa,9 11 2345-6789\n", "", "AR");
+    expect(rows.map(({ doubts }) => doubts.length)).toEqual([1, 0]);
+    expect(rows.map(({ url }) => url)).toEqual(["https://wa.me/541123456789", "https://wa.me/5491123456789"]);
+  });
   it("puts faults first, then doubts, then the rest in their order", () => {
     const rows = rowsOf("name,phone\nfine,+1 202 555 0143\nshort,202 555\ntwice,+1 202 555 0143\nnone,\nalso fine,+1 202 555 0145");
     expect(rows.map(stateOf)).toEqual(["fine", "fault", "check", "fault", "fine"]);

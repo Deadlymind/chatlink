@@ -22,6 +22,8 @@ export type PhoneResult = {
   landline?: boolean;
   /** An English text of the app that says what is the matter. */
   message: string;
+  /** The same for a number that makes a link, but one to look at twice. */
+  doubt?: string;
 };
 
 export const noPhone: PhoneResult = { status: "empty", digits: "", international: "", national: "", message: "" };
@@ -59,11 +61,21 @@ function isTwo(text: string): boolean {
   return several(text.split(/[;,|\r\n]/), 5) || several(text.split(/\/(?=\s*[+0])/), 7) || /\/\s*[-–]\s*\d/.test(text);
 }
 
+/**
+ * Mexico has dropped the 1 before its mobiles. WhatsApp goes on showing it: "+52 1 55 …", and so it stands in links.
+ * The ten digits behind it, when a number is written that way.
+ */
+function mexican(cleaned: string, number: ReturnType<typeof parsePhoneNumberFromString>): string | undefined {
+  const ten = /521(\d{10})$/.exec(cleaned)?.[1];
+  return ten && number?.countryCallingCode === "52" && number.nationalNumber === `1${ten}` ? ten : undefined;
+}
+
 /** Reads a number. With "+" or "00" in front it names its own country, otherwise the given one counts. */
 export function analyzePhone(raw: string, chosen: CountryCode): PhoneResult {
   const country = chosen as LibraryCountry;
   const plain = latinDigits(raw);
-  const cleaned = cleanPhoneInput(raw);
+  // What people in Mexico dialled before their mobiles until 2019, and still have in their lists.
+  const cleaned = chosen === "MX" ? cleanPhoneInput(raw).replace(/^(?:01|04[45])(?=\d{10}$)/, "") : cleanPhoneInput(raw);
   if (!/\d/.test(cleaned)) return /\p{L}/u.test(plain) ? refused(lengths.NOT_A_NUMBER) : noPhone;
   // A spreadsheet writes a long number as "4.47912E+11"; the digits left over are not the real number.
   if (/\d(?:[.,]\d+)?e\+?\d+\s*$/i.test(plain)) return refused("A spreadsheet shortened this number (like 4.47E+11). Format the column as text and export again.");
@@ -87,7 +99,12 @@ export function analyzePhone(raw: string, chosen: CountryCode): PhoneResult {
     // Digits copied out of a link ("491701234567") carry the country code without a plus. That reading counts
     // when it is a valid number: otherwise the code is there twice and still called valid.
     const whole = parsePhoneNumberFromString(`+${cleaned}`);
-    if (whole?.isValid() && whole.countryCallingCode === dial) parsed = whole;
+    if ((whole?.isValid() || mexican(cleaned, whole)) && whole?.countryCallingCode === dial) parsed = whole;
+  }
+  const ten = mexican(cleaned, parsed);
+  if (ten) {
+    const now = analyzePhone(`+52${ten}`, chosen);
+    if (now.status === "valid") return { ...now, digits: `521${ten}`, international: now.international.replace("+52", "+52 1") };
   }
 
   const length = () => {
@@ -104,8 +121,16 @@ export function analyzePhone(raw: string, chosen: CountryCode): PhoneResult {
     country: parsed.countryCallingCode === dial ? chosen : parsed.country,
     region: parsed.country,
   };
-  if (parsed.isValid()) return { ...base, landline: parsed.getType() === "FIXED_LINE", status: "valid", message: "Valid number format" };
-  if (parsed.isPossible()) return { ...base, status: "possible", message: "Length looks right, but this number doesn't match a known pattern. Double-check it." };
+  if (parsed.isValid()) {
+    const landline = parsed.getType() === "FIXED_LINE";
+    // Landlines and mobiles have the same digits there. Only the 9 tells WhatsApp that it is a mobile.
+    const doubt = landline && base.digits.startsWith("54") ? { doubt: "Fine for a landline. A mobile in Argentina needs a 9 after +54." } : {};
+    return { ...base, landline, status: "valid", message: "Valid number format", ...doubt };
+  }
+  if (parsed.isPossible()) {
+    const message = "Length looks right, but this number doesn't match a known pattern. Double-check it.";
+    return { ...base, status: "possible", message, doubt: message };
+  }
   return { ...base, status: "invalid", message: length() ?? "This doesn't look like a valid number." };
 }
 

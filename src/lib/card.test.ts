@@ -21,6 +21,15 @@ const card: CardInput = {
 /** Long lines of an address book entry go on after a line break and a blank. */
 const unfolded = (text: string) => text.replace(/\r\n /g, "").trimEnd().split("\r\n");
 
+describe("the number of the card", () => {
+  it("is for calls without the 1 of Mexico, and for WhatsApp with it", () => {
+    const mexican = { ...card, digits: "5215512345678", displayPhone: "+52 1 55 1234 5678" };
+    expect(makeCard(mexican)).toContain('href="tel:+525512345678"');
+    expect(makeCard(mexican)).toContain('href="https://wa.me/5215512345678');
+    expect(unfolded(makeContact(mexican))).toContain("TEL;TYPE=CELL:+525512345678");
+  });
+});
+
 describe("the entry for the address book", () => {
   it("says who, where and how, with the signs of the format guarded", () => {
     expect(unfolded(makeContact(card))).toEqual([

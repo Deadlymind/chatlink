@@ -20,6 +20,9 @@ export type CardSettings = {
 };
 export type CardInput = CardSettings & { digits: string; displayPhone: string; look: QrLook };
 
+/** Whoever calls a mobile in Mexico leaves out the 1 that WhatsApp still has in the number. */
+const forCalls = (digits: string): string => `+${digits.replace(/^521(?=\d{10}$)/, "52")}`;
+
 export function makeCard(card: CardInput): string {
   const accent = safeColor(card.accent, "#007a53");
   const onAccent = readableOn(accent);
@@ -36,7 +39,7 @@ export function makeCard(card: CardInput): string {
   const roles = [card.title.trim(), card.company.trim()].filter(Boolean);
   const rows: string[] = [];
   const row = (label: string, value: string) => rows.push(`      <div><dt>${escapeHtml(t(label))}</dt><dd>${value}</dd></div>`);
-  if (card.displayPhone) row("Phone", `<a dir="ltr" href="tel:+${escapeHtml(card.digits)}">${escapeHtml(card.displayPhone)}</a>`);
+  if (card.displayPhone) row("Phone", `<a dir="ltr" href="tel:${escapeHtml(forCalls(card.digits))}">${escapeHtml(card.displayPhone)}</a>`);
   if (email) row("Email", `<a dir="ltr" href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a>`);
   if (website) row("Web", `<a dir="ltr" href="${escapeHtml(website)}" target="_blank" rel="noopener">${escapeHtml(card.website.trim().replace(/^https?:\/\//i, "").replace(/\/$/, ""))}</a>`);
   if (card.address.trim()) row("Address", `<span dir="auto">${escapeHtml(card.address.trim())}</span>`);
@@ -133,7 +136,7 @@ export function makeContact(card: CardInput): string {
   const lines = ["BEGIN:VCARD", "VERSION:3.0", `N:${guarded(last)};${guarded(first)};;;`, `FN:${guarded(name)}`];
   if (card.company.trim()) lines.push(`ORG:${guarded(card.company)}`);
   if (card.title.trim()) lines.push(`TITLE:${guarded(card.title)}`);
-  if (card.digits) lines.push(`TEL;TYPE=CELL:+${card.digits}`);
+  if (card.digits) lines.push(`TEL;TYPE=CELL:${forCalls(card.digits)}`);
   if (isEmail(card.email)) lines.push(`EMAIL:${card.email.trim()}`);
   if (website) lines.push(`URL:${website}`);
   if (card.address.trim()) lines.push(`ADR:;;${guarded(card.address)};;;;`);
