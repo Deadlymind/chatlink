@@ -57,7 +57,7 @@ export function Places() {
               <span translate="no">santos-bakery.example</span>
             </div>
             <div className="window-page">
-              <b data-user-content="">Santos Bakery</b>
+              <b data-user-content="">{t("Santos Bakery")}</b>
               <i />
               <i />
               <i />

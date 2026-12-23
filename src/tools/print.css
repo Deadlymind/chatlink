@@ -23,6 +23,16 @@
   .kinds label:nth-child(n + 4) {
     grid-column: span 3;
   }
+  html:not([lang="en"]) .kinds label {
+    overflow-wrap: normal;
+    hyphens: manual;
+  }
+}
+@media (max-width: 350px) {
+  html:not([lang="en"]) .kinds label > span {
+    padding-inline: 2px;
+    font-size: 14px;
+  }
 }
 .print-link {
   display: grid;

@@ -194,8 +194,9 @@ export function copyLink(url: string, message: string): void {
 
 /** What stands above the chat on the customer's phone. Without a card of their own it is the number, as in WhatsApp. */
 export function useShop({ state }: Pick<LinkView, "state">): string {
+  useLocale();
   const { work } = useWork();
-  return shopName(work) || (state === "example" ? "Santos Bakery" : "");
+  return shopName(work) || (state === "example" ? t("Santos Bakery") : "");
 }
 
 /** Everything that changes the number, the same way on every page. */

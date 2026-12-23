@@ -167,6 +167,15 @@
     flex: 1;
   }
 }
+/* "herunterladen" is longer than its button would be: the neighbour gives way, and no word is torn. */
+@media (max-width: 480px) {
+  html:not([lang="en"]) .desk-bar .btn {
+    min-width: min-content;
+    padding-inline: 14px;
+    overflow-wrap: normal;
+    hyphens: manual;
+  }
+}
 /* Long words need the room more than the picture beside them does. */
 @media (max-width: 350px) {
   .desk-head h1 {

@@ -84,7 +84,7 @@ export function ReadTool({ sample }: { sample: Sample }) {
       stage={<ReaderOut state={state} copying={false}>{clean ? <Codes before={state.text} after={clean} /> : null}</ReaderOut>}
       main={{ label: "Copy link", run: copyLink, disabled: !clean }}
       more={clean ? null : <p className="hint">There is no link to copy yet. A working one needs a whole number.</p>}
-      phone={<CustomerPhone message={reading?.message ?? ""} name={known && known.digits === digits ? "Santos Bakery" : ""} number={reading?.phone?.international ?? ""} answer={answerTo(false)} />}
+      phone={<CustomerPhone message={reading?.message ?? ""} name={known && known.digits === digits ? t("Santos Bakery") : ""} number={reading?.phone?.international ?? ""} answer={answerTo(false)} />}
     />
   );
 }
