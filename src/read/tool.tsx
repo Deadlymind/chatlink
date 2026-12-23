@@ -38,7 +38,7 @@ function Codes({ before, after }: { before: string; after: string }) {
 export function ReadTool({ sample }: { sample: Sample }) {
   useLocale();
   const state = useReader(sample);
-  const { reading, write, mine } = state;
+  const { reading, swap, mine } = state;
   const [busy, setBusy] = useState(false);
   const { pick, field } = useIntake({
     accept: "image/*,.png,.jpg,.jpeg,.webp,.gif,.svg",
@@ -49,7 +49,7 @@ export function ReadTool({ sample }: { sample: Sample }) {
         .then(({ readPicture }) => readPicture(file))
         .then(
           (text) => {
-            if (text) write(text);
+            if (text) swap(text);
             else toast.error(t("No QR code was found in this picture."), { id: "scan", description: t("Try a sharper photo, straight from the front, with the whole code on it.") });
           },
           () => toast.error(t("This picture could not be opened."), { id: "scan" }),

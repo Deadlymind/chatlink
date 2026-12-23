@@ -98,7 +98,7 @@
   padding-inline-start: 26px;
 }
 .ribbon.whole .link-words button > span {
-  overflow-wrap: anywhere;
+  word-break: break-all;
   white-space: normal;
   mask-image: none;
 }

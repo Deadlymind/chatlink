@@ -53,7 +53,9 @@ function Points({ faults }: { faults: Reading["faults"] }) {
 
 export type ReaderState = {
   text: string;
-  write: (text: string | null) => void;
+  write: (text: string) => void;
+  /** Puts something else in the place of what was pasted, null for the example, with a way back. */
+  swap: (text: string | null) => void;
   /** True as long as it is the example. */
   example: boolean;
   country: CountryCode;
@@ -79,7 +81,11 @@ export function useReader(sample: Sample): ReaderState {
   }, [own, country, phones, sample]);
   return {
     text,
-    write: (next) => setOwn(next === null ? null : { text: next, country: own?.country ?? null }),
+    write: (next) => setOwn({ text: next, country: own?.country ?? null }),
+    swap: (next) => {
+      if (own?.text.trim()) toast(t("Your link was replaced."), { id: "swapped", action: { label: t("Undo"), onClick: () => setOwn(own) } });
+      setOwn(next === null ? null : { text: next, country: null });
+    },
     example: !own,
     country,
     choose: (next) => setOwn({ text, country: next }),
@@ -109,7 +115,7 @@ function Pieces({ reading }: { reading: Reading }) {
 /** Where the link goes in. */
 export function ReaderIn({ state, children }: { state: ReaderState; children?: ReactNode }) {
   useLocale();
-  const { text, write, example } = state;
+  const { text, write, swap, example } = state;
   return (
     <div className="reader-in">
       <div className="bubble them">
@@ -120,7 +126,7 @@ export function ReaderIn({ state, children }: { state: ReaderState; children?: R
         {example ? <p>This is an example. Click into it and paste your own link.</p> : null}
         {children}
         {example ? null : (
-          <button type="button" className="link-btn" onClick={() => write(null)}>
+          <button type="button" className="link-btn" onClick={() => swap(null)}>
             Show the example again
           </button>
         )}

@@ -206,10 +206,11 @@ export function PrintTool() {
                     <span>The squares of the code are smaller than 0.4 mm. Make the piece larger, or shorten the words in the link.</span>
                   </p>
                 ) : null}
-                {known.words && known.words < 1.9 ? (
+                {/* A little more than six points: below that, print shops ask back. */}
+                {known.words && known.words < 2.2 ? (
                   <p className="print-doubt">
                     <CircleAlert size={20} strokeWidth={2.25} aria-hidden="true" />
-                    <span>Some words are too small to read. Shorten them, or make the piece larger.</span>
+                    <span>Some words come out very small. Shorten them, leave something out, or make the piece larger.</span>
                   </p>
                 ) : null}
                 <Doubts drawing={code} />

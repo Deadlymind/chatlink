@@ -150,7 +150,8 @@ export function Composer({ message, onMessage, label, id = "words", base, fills 
             }}
           />
           <div className="editor-mirror" aria-hidden="true" dir="auto">
-            <Mirror message={message} />
+            {/* An empty field is as high as what stands in it for the words. */}
+            {message ? <Mirror message={message} /> : <span className="editor-hint">{t("No words. The chat opens empty.")}</span>}
           </div>
         </div>
       </div>
@@ -182,7 +183,7 @@ export function Composer({ message, onMessage, label, id = "words", base, fills 
               <input type="text" dir="auto" autoComplete="off" value={fills[gap] ?? ""} onChange={(event) => onFill(gap, event.target.value)} />
             </label>
           ))}
-          {open ? <p data-user-content="">{t("Left empty, your customer reads {gap} there.", { gap: `{${open}}` })}</p> : null}
+          {open ? <p data-user-content="">{t("Leave it empty, and your customer reads {gap}.", { gap: `{${open}}` })}</p> : null}
         </fieldset>
       ) : null}
       <div className="words-tools">

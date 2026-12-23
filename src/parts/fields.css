@@ -71,6 +71,9 @@
   background: var(--field);
   color: var(--ink);
 }
+.find input:placeholder-shown {
+  text-overflow: ellipsis;
+}
 .find input:focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: 0;

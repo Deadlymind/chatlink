@@ -3,7 +3,7 @@ import { Copy, CopyPlus, ExternalLink, Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { t } from "@/i18n";
 import { toast, useCommands } from "@/kit";
-import { duplicateLink, foldersOf, linksKept, putBack, removeLinks, type SavedLink, saveLink, useSavedLinks } from "@/lib/links";
+import { duplicateLink, foldersOf, linksKept, putBack, removeLinks, restoreLink, type SavedLink, saveLink, useSavedLinks } from "@/lib/links";
 import { plainWords } from "@/lib/format";
 import { once } from "@/lib/once";
 import { useLocale } from "@/use-locale";
@@ -28,13 +28,15 @@ export function KeepLink({ view }: { view: LinkView }) {
   const keep = (asNew: boolean) => {
     if (!isReal(view) || (asNew && !once("keep as new"))) return;
     const { phone, digits, message, url, typed, country } = view;
-    const kept = saveLink({ label: work.label.trim(), folder: work.folder.trim(), country: phone?.country ?? country, phoneInput: typed, digits, message, url }, asNew ? null : saved?.id);
+    const before = asNew ? undefined : saved;
+    const kept = saveLink({ label: work.label.trim(), folder: work.folder.trim(), country: phone?.country ?? country, phoneInput: typed, digits, message, url }, before?.id);
     if (!kept) {
       full();
       return;
     }
     change("keep", { editing: kept.id });
-    sayKept(saved && !asNew ? t("Link updated") : t("Link saved on this device"));
+    if (before) sayKept(t("Link updated"), { action: { label: t("Undo"), onClick: () => restoreLink(before) } });
+    else sayKept(t("Link saved on this device"));
   };
   useCommands([{ id: "keep", title: saved ? "Save changes" : "Save link", group: "Link", run: () => keep(false), also: "my links store remember", when: !same }]);
   return (

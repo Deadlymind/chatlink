@@ -2,7 +2,8 @@ import type { ButtonSettings, Person } from "@/lib/embed";
 import type { CardSettings } from "@/lib/card";
 import { type CountryCode, isCountryCode } from "@/lib/countries";
 import { usualWeek } from "@/lib/hours";
-import { inLanguage, type Words } from "@/lib/templates";
+import type { SavedLink } from "@/lib/links";
+import { inLanguage, type Words, wordsOf } from "@/lib/templates";
 import { defaultJob, type Job } from "@/print/pieces";
 import { defaultLook, type QrLook } from "@/qr/draw";
 
@@ -160,6 +161,20 @@ function readPrint(stored: unknown): PrintWork {
   if (!isObject(stored)) return fresh.print;
   const text = (value: unknown) => (typeof value === "string" ? value : null);
   return { ...like(defaultJob, stored), headline: text(stored.headline), line: text(stored.line), paper: stored.paper === "A4" || stored.paper === "Letter" ? stored.paper : null };
+}
+
+/**
+ * The saved link that is open here was changed somewhere else: on My links, in another tab, in the classic design.
+ * What nobody has changed here goes along. Otherwise "Save changes" would bring the old name back.
+ */
+export function followed(work: Work, before: SavedLink, after: SavedLink): Partial<Work> {
+  const [was, is] = [before.folder ?? "", after.folder ?? ""];
+  return {
+    ...(after.label !== before.label && work.label.trim() === before.label ? { label: after.label } : {}),
+    ...(is !== was && work.folder.trim() === was ? { folder: is } : {}),
+    ...(after.message !== before.message && wordsOf(work.words) === before.message ? { words: { text: after.message } } : {}),
+    ...(after.digits !== before.digits && work.phone.trim() === before.phoneInput ? { phone: after.phoneInput, country: after.country } : {}),
+  };
 }
 
 /** Button and card of the classic design, each under a name of its own. This design reads them and never writes there. */

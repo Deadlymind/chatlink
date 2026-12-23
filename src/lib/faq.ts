@@ -62,7 +62,7 @@ export const topics: readonly Topic[] = [
       },
       {
         q: "Which paper do the pieces for print fit?",
-        a: "A4 and US Letter. A table tent takes one sheet and stands by itself once it is folded and glued. Stickers and cards come one by one with 3 mm of extra colour for a print shop, or as many as fit on a sheet for your own printer.",
+        a: "A4 and US Letter. A table tent takes one sheet and stands by itself once it is folded and glued. Stickers and cards come one by one, for a print shop also with 3 mm of extra colour, or as many as fit on a sheet for your own printer.",
       },
     ],
   },
@@ -124,7 +124,7 @@ export const topics: readonly Topic[] = [
       },
       {
         q: "How do I move my links to another device?",
-        a: "Export them as a CSV on the page My links and open that file on the same page of the other device. Names, folders, numbers and words come along.",
+        a: "Download the list on the page My links and open that file on the same page of the other device. Names, folders, numbers and words come along.",
       },
       {
         q: "Does it work without the internet?",

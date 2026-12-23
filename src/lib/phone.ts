@@ -68,8 +68,9 @@ export function analyzePhone(raw: string, chosen: CountryCode): PhoneResult {
   // A spreadsheet writes a long number as "4.47912E+11"; the digits left over are not the real number.
   if (/\d(?:[.,]\d+)?e\+?\d+\s*$/i.test(plain)) return refused("A spreadsheet shortened this number (like 4.47E+11). Format the column as text and export again.");
   if (isTwo(plain)) return refused("These are two numbers. Keep one of them.");
-  // Letters between digits: an extension, a note, an l instead of a 1. Without them the rest would look like a whole number.
-  if (/\d[^\d]*\p{L}[^\d]*\d/u.test(plain)) return refused(lengths.NOT_A_NUMBER);
+  // Letters between digits or right behind one: an extension, a note, an O instead of a 0. Without them the rest
+  // would look like a whole number. The same goes for an O, I or l in the place of the first digit.
+  if (/\d[^\d]*\p{L}[^\d]*\d|\d\p{L}|(?:^|[^\p{L}])[OoIl]\d/u.test(plain)) return refused(lengths.NOT_A_NUMBER);
 
   const abroad = cleaned.startsWith("+");
   const dial = dialOf(chosen);

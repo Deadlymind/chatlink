@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buttonSeed, cardSeed, changed, classicWork, fresh, isUntouched, readWork, shopName, shown, withClassic, type Work } from "./seeds";
+import { buttonSeed, cardSeed, changed, classicWork, followed, fresh, isUntouched, readWork, shopName, shown, withClassic, type Work } from "./seeds";
 
 /** What the classic design writes at the first look at its two pages, before anybody has done anything. */
 const classicButton = {
@@ -68,6 +68,18 @@ describe("the name above the chat", () => {
   });
 });
 
+describe("a saved link that is open and changed elsewhere", () => {
+  const before = { id: "a", label: "Door", folder: "Shop", country: "GB", phoneInput: "020 7946 0958", digits: "442079460958", message: "Hello", url: "", createdAt: 1, updatedAt: 1 } as const;
+  const open: Work = { ...fresh, country: "GB", phone: "020 7946 0958", words: { text: "Hello" }, label: "Door", folder: "Shop", editing: "a" };
+  it("takes over the new name, folder, words and number", () => {
+    expect(followed(open, before, { ...before, label: "Side door", folder: undefined })).toEqual({ label: "Side door", folder: "" });
+    expect(followed(open, before, { ...before, message: "Bye", digits: "33199001234", phoneInput: "01 99 00 12 34", country: "FR" })).toEqual({ words: { text: "Bye" }, phone: "01 99 00 12 34", country: "FR" });
+  });
+  it("leaves what somebody is writing right now", () => {
+    expect(followed({ ...open, label: "Front door", words: { text: "Hello there" } }, before, { ...before, label: "Side door", message: "Bye", folder: "Home" })).toEqual({ folder: "Home" });
+    expect(followed(open, before, { ...before })).toEqual({});
+  });
+});
 describe("work in the drawer", () => {
   it("knows its paper only when somebody has chosen one", () => {
     const paperIn = (paper: unknown) => readWork({ print: { kind: "tent", paper } }).print.paper;

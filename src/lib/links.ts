@@ -110,6 +110,9 @@ export function saveLink(link: NewLink, id?: string | null): SavedLink | null {
   return made;
 }
 
+/** Puts the former state of a changed link back, for Undo. */
+export const restoreLink = (before: SavedLink): boolean => store.set((links) => links.map((one) => (one.id === before.id ? before : one)));
+
 /** Adds as many as there is room for, and gives back those. */
 export function addLinks(items: readonly NewLink[]): SavedLink[] {
   const now = Date.now();

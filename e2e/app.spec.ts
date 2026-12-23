@@ -203,6 +203,25 @@ test("keeps links in folders, finds them, and takes nothing away for good", asyn
   await press(rows.first(), "Change number or words");
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole("button", { name: "Saved", exact: true })).toBeVisible();
+
+  // With a new name on the page of all links, it is still the saved one here, under that name.
+  const [name, main] = [page.getByLabel("Name", { exact: true }), page.getByRole("navigation", { name: "Main" })];
+  const former = await words(page).inputValue();
+  await main.getByRole("link", { name: "My links", exact: true }).click();
+  await rows.first().getByRole("button", { name: /Box office|Café/ }).first().click();
+  await name.fill("Side door");
+  await name.press("Enter");
+  await expect(rows.first()).toContainText("Side door");
+  await main.getByRole("link", { name: "Link", exact: true }).click();
+  await expect(name).toHaveValue("Side door");
+  await expect(page.getByRole("button", { name: "Saved", exact: true })).toBeVisible();
+  // Saving over it has a way back, and what was written stays in the bubble.
+  await words(page).fill("Something else");
+  await press(page, "Save changes");
+  await press(page.locator(".k-toast"), "Undo");
+  await expect(page.locator(".recent")).toContainText(former);
+  await expect(words(page)).toHaveValue("Something else");
+  await expect(page.getByRole("button", { name: "Save changes", exact: true })).toBeVisible();
 });
 
 test("opens the addresses that people may have kept", async ({ page }) => {
@@ -464,6 +483,10 @@ test("reads a broken link, also from a picture, and repairs it", async ({ page }
   await chooser.setFiles({ name: "photo.png", mimeType: "image/png", buffer: png.bytes });
   await expect(page.getByLabel("Your link")).toHaveValue(doorLink);
   await expect(answer).toContainText("Nothing is wrong with it.");
+  // What was pasted before is only one click away.
+  await press(page, "Undo");
+  await expect(page.getByLabel("Your link")).toHaveValue("http://wa.me/+44 20 7946 0958?text=Fish & chips");
+  await page.getByLabel("Your link").fill(doorLink);
   await press(answer, "Change number or words");
   await expect(words(page)).toHaveValue(door);
 });

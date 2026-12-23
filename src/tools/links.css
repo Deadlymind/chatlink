@@ -115,6 +115,16 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+}
+.in-folder svg {
+  flex: none;
+}
+.in-folder bdi {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .person-head.faceless .person-words {
   grid-column: 1 / -1;
@@ -140,6 +150,9 @@
   gap: 4px 18px;
 }
 @container (max-width: 600px) {
+  .links-tools > .field {
+    flex: 1 1 130px;
+  }
   .person-head.faceless .person-name,
   .person-head.faceless .person-number {
     grid-column: 1 / -1;

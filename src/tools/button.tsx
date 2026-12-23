@@ -405,7 +405,7 @@ export function ButtonTool() {
           </button>
           <dl className="where">
             <dt>Where it goes</dt>
-            <dd>Paste it just before {"</body>"} on every page.</dd>
+            <dd data-user-content="">{t("Paste it just before {tag} on every page.", { tag: "</body>" })}</dd>
             <dt translate="no">WordPress</dt>
             <dd>A “Custom HTML” block in the footer, or a plugin for header and footer code.</dd>
             <dt translate="no">Shopify</dt>

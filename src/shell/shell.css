@@ -12,6 +12,8 @@
   align-items: center;
   gap: 10px;
   min-height: 44px;
+  /* The name keeps its own letters in every language. */
+  font-family: var(--type);
   font-size: 24px;
   font-weight: 800;
   letter-spacing: -0.03em;
@@ -105,7 +107,21 @@
   border-radius: 0;
 }
 
-/* Nine pages stand in this header. Next to them the button for the other design only has room for its picture. */
+/* Nine pages stand in this header. In most languages they need every pixel of a laptop to stay in one row. */
+@media (max-width: 1500px) {
+  .top {
+    gap: 10px;
+  }
+  .top-pages a {
+    padding-inline: clamp(6px, 0.55vw, 8px);
+    font-size: 15px;
+    letter-spacing: -0.01em;
+  }
+  .top-pages [aria-current] {
+    padding-inline: 11px;
+  }
+}
+/* Next to them the button for the other design only has room for its picture. */
 @media (max-width: 1640px) {
   .top .ld-lang.ld-design[data-design] {
     gap: 0;
@@ -137,6 +153,12 @@
   .mark img {
     width: 32px;
     height: 32px;
+  }
+}
+@media (max-width: 350px) {
+  .mark {
+    gap: 6px;
+    font-size: 19px;
   }
 }
 

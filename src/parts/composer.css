@@ -76,6 +76,9 @@ html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) .editor {
   unicode-bidi: plaintext;
   pointer-events: none;
 }
+.editor-hint {
+  visibility: hidden;
+}
 @media (forced-colors: active) {
   .editor textarea {
     color: FieldText;

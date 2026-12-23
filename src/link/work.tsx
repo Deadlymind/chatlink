@@ -4,13 +4,13 @@ import { t } from "@/i18n";
 import { copy, type Draft, toast, useClassicWork, useDraft, useHistory } from "@/kit";
 import { type CountryCode, dialOf } from "@/lib/countries";
 import { latinDigits } from "@/lib/digits";
-import { rememberCountry, type SavedLink, takeClassicLinks } from "@/lib/links";
+import { rememberCountry, type SavedLink, takeClassicLinks, useSavedLinks } from "@/lib/links";
 import type { PhoneResult } from "@/lib/phone";
 import { gapsIn, wordsOf } from "@/lib/templates";
 import { buildWaLink, type LinkParts, linkParts } from "@/lib/whatsapp";
 import { useLocale } from "@/use-locale";
 import { exampleOf, useHomeCountry, usePhone } from "./phones";
-import { type Area, classicPart, classicWork, fresh, isUntouched, type Own, type Part, readWork, shopName, withClassic, type Work } from "./seeds";
+import { type Area, classicPart, classicWork, followed, fresh, isUntouched, type Own, type Part, readWork, shopName, withClassic, type Work } from "./seeds";
 
 /**
  * One piece of work that all tools share: the number, the words, how the code looks, and the settings of
@@ -77,6 +77,16 @@ export function WorkProvider({ children }: { children: ReactNode }) {
   }, [forth]);
 
   useEffect(takeClassicLinks, []);
+  const kept = useSavedLinks().find(({ id }) => id === work.editing);
+  const known = useRef(kept);
+  useEffect(() => {
+    const before = known.current;
+    known.current = kept;
+    // An older state only comes back with "Undo": then the words here stay.
+    if (!before || !kept || before.id !== kept.id || kept.updatedAt < before.updatedAt) return;
+    const news = followed(work, before, kept);
+    if (Object.keys(news).length) change("keep", news);
+  }, [kept, work, change]);
 
   const { forget } = draft;
   const clear = useCallback(() => {

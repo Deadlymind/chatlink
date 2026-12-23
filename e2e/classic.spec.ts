@@ -60,9 +60,11 @@ const everywhere = (page: Page): string[][] => {
   return lists;
 };
 const clipboard = (page: Page) => page.evaluate(() => navigator.clipboard.readText());
+const mayRead = (page: Page) => page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: home });
 
 test("links from the classic design arrive here once, and stay there as they were", async ({ page }) => {
   test.setTimeout(180_000);
+  await mayRead(page);
   const faults = everywhere(page);
   await open(page, "/", "classic");
   await there.country(page, "Germany");
@@ -222,6 +224,7 @@ const numbers: Record<string, [typed: string, digits: string][]> = {
 };
 test("numbers become the same link in both designs", async ({ page }) => {
   test.setTimeout(180_000);
+  await mayRead(page);
   await open(page, "/", "classic");
   for (const [country, list] of Object.entries(numbers))
     for (const [typed, digits] of list) {
@@ -263,6 +266,6 @@ test("addresses of the classic design still lead to its pages, also the old ones
   for (const old of ["/bulk", "/links", "/qr-code"]) {
     await page.goto(old);
     await shows(page, "classic");
-    expect(new URL(page.url()).pathname).toBe(`${old}/`);
+    await expect(page.getByRole("navigation", { name: "Tools" }).locator('[aria-current="page"]')).toHaveAttribute("href", `${old}/`);
   }
 });

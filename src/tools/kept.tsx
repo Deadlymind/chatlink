@@ -3,7 +3,6 @@ import { Check, ChevronDown, Copy, CopyPlus, Download, ExternalLink, Folder, Fol
 import { type FormEvent, useState } from "react";
 import { plural, t } from "@/i18n";
 import { fileName } from "@/kit";
-import { linkTitle } from "@/link/keep";
 import { copyLink, useWork } from "@/link/work";
 import { plainWords } from "@/lib/format";
 import { initials } from "@/lib/html";
@@ -59,7 +58,7 @@ type KeptProps = {
 export function Kept({ chosen, onChoose, open, onToggle, ...rest }: KeptProps) {
   useLocale();
   const { link, number } = rest;
-  const title = linkTitle(link);
+  const title = link.label || number;
   const id = `link-${link.id}`;
   return (
     <li className="person">
@@ -71,8 +70,8 @@ export function Kept({ chosen, onChoose, open, onToggle, ...rest }: KeptProps) {
           </span>
         </label>
         <button id={`${id}-head`} type="button" className="person-head faceless" aria-expanded={open} aria-controls={open ? id : undefined} onClick={onToggle}>
-          <span id={`${id}-name`} className="person-name" dir="auto" data-user-content="">
-            {title}
+          <span id={`${id}-name`} className="person-name" dir={link.label ? "auto" : undefined} data-user-content="">
+            {link.label || <bdi dir="ltr">{number}</bdi>}
           </span>
           <span className="person-number" data-user-content="">
             {link.folder ? (
