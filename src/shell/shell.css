@@ -113,7 +113,7 @@
     gap: 10px;
   }
   .top-pages a {
-    padding-inline: clamp(6px, 0.55vw, 8px);
+    padding-inline: clamp(7px, 7px + (100vw - 1250px) * 0.028, 13px);
     font-size: 15px;
     letter-spacing: -0.01em;
   }

@@ -75,11 +75,14 @@ export function analyzePhone(raw: string, chosen: CountryCode): PhoneResult {
   const abroad = cleaned.startsWith("+");
   const dial = dialOf(chosen);
   let parsed = abroad ? parsePhoneNumberFromString(cleaned) : parsePhoneNumberFromString(cleaned, country);
-  if (abroad && !/^[^\d+]*\+/.test(plain) && !parsed?.isValid()) {
+  if (abroad && !/^[^\d+]*\+/.test(plain)) {
     // "00…" was read as "+…", but some codes for dialling out are longer (0011 in Australia, 001 in Thailand).
-    // The library knows the one of the chosen country.
+    // The library knows the one of the chosen country. When both readings are numbers, only the owner can tell.
     const dialled = parsePhoneNumberFromString(`00${cleaned.slice(1)}`, country);
-    if (dialled?.isValid()) parsed = dialled;
+    if (dialled?.isValid() && dialled.number !== parsed?.number) {
+      if (parsed?.isValid()) return refused("This number can be read in two ways. Write it with + and the country code.");
+      parsed = dialled;
+    }
   } else if (!abroad && cleaned.startsWith(dial)) {
     // Digits copied out of a link ("491701234567") carry the country code without a plus. That reading counts
     // when it is a valid number: otherwise the code is there twice and still called valid.
@@ -104,4 +107,14 @@ export function analyzePhone(raw: string, chosen: CountryCode): PhoneResult {
   if (parsed.isValid()) return { ...base, landline: parsed.getType() === "FIXED_LINE", status: "valid", message: "Valid number format" };
   if (parsed.isPossible()) return { ...base, status: "possible", message: "Length looks right, but this number doesn't match a known pattern. Double-check it." };
   return { ...base, status: "invalid", message: length() ?? "This doesn't look like a valid number." };
+}
+
+/**
+ * The country to choose after a number was typed: "+49 …" brings Germany along. One that is only right as seen from the
+ * country chosen before leaves it alone: Americans dial out with 011, Australians with 0011, and nobody else does.
+ */
+export function countryAfter(raw: string, chosen: CountryCode): CountryCode {
+  const { status, country, digits } = analyzePhone(raw, chosen);
+  if (status !== "valid" || !country || country === chosen) return chosen;
+  return analyzePhone(raw, country).digits === digits ? country : chosen;
 }

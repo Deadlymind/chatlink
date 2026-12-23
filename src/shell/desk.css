@@ -20,7 +20,7 @@
 }
 .desk-head p {
   max-width: 52em;
-  margin-top: 4px;
+  margin-top: 6px;
   color: var(--soft);
   text-wrap: pretty;
 }

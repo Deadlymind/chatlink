@@ -2,7 +2,7 @@ import { getCountries, getCountryCallingCode } from "libphonenumber-js/max";
 import { describe, expect, it } from "vitest";
 import { countriesIn, countryCodes, countryFrom, dialOf, findCountries, popularCountries } from "./countries";
 import { digitsOf, latinDigits } from "./digits";
-import { analyzePhone, cleanPhoneInput } from "./phone";
+import { analyzePhone, cleanPhoneInput, countryAfter } from "./phone";
 
 /** The digits on the right are written down by hand after the plan of each country, not taken from the program. */
 describe("numbers as people write them", () => {
@@ -42,6 +42,10 @@ describe("numbers as people write them", () => {
     ["0491 570 156", "AU", "61491570156"],
     // Australia dials out with 0011, not with 00.
     ["0011 49 171 1234567", "AU", "491711234567"],
+    ["011 44 20 7946 0958", "US", "442079460958"],
+    ["010 49 171 1234567", "JP", "491711234567"],
+    ["001 49 171 1234567", "TH", "491711234567"],
+    ["0049 171 1234567", "TH", "491711234567"],
     // Italy keeps its zero.
     ["06 1234 5678", "IT", "390612345678"],
     ["+39 06 1234 5678", "US", "390612345678"],
@@ -69,6 +73,8 @@ describe("numbers as people write them", () => {
     ["0171 123 45 6O", "DE"],
     ["030 123456l", "DE"],
     ["O6 1234 5678", "IT"],
+    // From Thailand 001 leads abroad and 65 to Singapore. With 00 in front of it, 1 658 is Jamaica.
+    ["001 65 8223 4567", "TH"],
     ["202 555", "US"],
     ["+44 20 7946 0958 1234 5678", "US"],
     ["+999 1234567", "US"],
@@ -88,6 +94,12 @@ describe("numbers as people write them", () => {
     expect(analyzePhone("01481 960194", "GG").country).toBe("GG");
   });
 
+  it("chooses the country that a number brings along, unless it only reads right from here", () => {
+    const after = (raw: string, chosen: "US" | "FR" | "AU" | "GB") => countryAfter(raw, chosen);
+    expect([after("+49 171 1234567", "US"), after("0049 171 1234567", "FR")]).toEqual(["DE", "DE"]);
+    expect([after("0011 49 171 1234567", "AU"), after("011 44 20 7946 0958", "US")]).toEqual(["AU", "US"]);
+    expect([after("020 7946 0958", "GB"), after("+44 20 79", "US"), after("", "US")]).toEqual(["GB", "US", "US"]);
+  });
   it("asks to look twice at digits that no operator gives out", () => {
     // Kept free for films, so nobody can be reached there.
     expect(analyzePhone("07700 900123", "GB")).toMatchObject({ digits: "447700900123", status: "possible", message: expect.stringContaining("Double-check") });

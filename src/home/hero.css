@@ -20,7 +20,7 @@
 }
 .hero .lead {
   max-width: 44em;
-  margin: 6px 0 20px;
+  margin: 10px 0 20px;
   font-size: clamp(17px, 1.45vw, 21px);
   line-height: 1.4;
   text-wrap: pretty;
@@ -177,7 +177,7 @@
     font-size: clamp(40px, 11.6vw, 84px);
   }
   .hero .lead {
-    margin: 4px 0 16px;
+    margin: 8px 0 16px;
   }
   .hero .number-bubble,
   .hero .words-bubble {

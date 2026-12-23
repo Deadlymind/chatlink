@@ -29,7 +29,9 @@ export function KeepLink({ view }: { view: LinkView }) {
     if (!isReal(view) || (asNew && !once("keep as new"))) return;
     const { phone, digits, message, url, typed, country } = view;
     const before = asNew ? undefined : saved;
-    const kept = saveLink({ label: work.label.trim(), folder: work.folder.trim(), country: phone?.country ?? country, phoneInput: typed, digits, message, url }, before?.id);
+    // Typed the way one dials abroad from here, it only reads right from here: then it is kept in the form that is right everywhere.
+    const own = phone?.country && phone.country !== country ? { country: phone.country, phoneInput: phone.international } : { country, phoneInput: typed };
+    const kept = saveLink({ label: work.label.trim(), folder: work.folder.trim(), ...own, digits, message, url }, before?.id);
     if (!kept) {
       full();
       return;

@@ -62,11 +62,7 @@ export function NumberField({ view, value, onWrite, onChoose, onLink, id = "numb
   const told = useId();
   const phones = usePhones();
   const { country } = view;
-  const write = (text: string) => {
-    // A number that brings its own country chooses it.
-    const read = phones?.analyzePhone(text, country);
-    onWrite(text, read && read.status === "valid" && read.country ? read.country : country);
-  };
+  const write = (text: string) => onWrite(text, phones ? phones.countryAfter(text, country) : country);
   return (
     <div className="number">
       <label htmlFor={id}>{label}</label>

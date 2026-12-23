@@ -113,6 +113,11 @@ test("reads numbers the way people write them", async ({ page }) => {
     await number(page).fill(typed);
     await press(tool(page), "Copy link");
   };
+  // Americans dial 011 to get out. The number is British, and the country chosen for the next one stays.
+  await number(page).fill("011 44 20 7946 0958");
+  await expect(tool(page).getByText("Detected country: United Kingdom").first()).toBeVisible();
+  await copyLink("011 44 20 7946 0958", "");
+  await expect.poll(() => clipboard(page)).toBe("https://wa.me/442079460958");
   await page.getByRole("button", { name: /^\+1, United States\. Change country$/ }).click();
   await page.getByRole("combobox", { name: "Search country or code…" }).fill("germ");
   await page.keyboard.press("Enter");
