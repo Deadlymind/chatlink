@@ -133,9 +133,13 @@ export function useBulk(first: Row[]) {
   const alter = useCallback(
     (patch: Partial<Bulk> | ((now: Bulk) => Partial<Bulk>), label?: string) => {
       setBegun(true);
-      set((now) => ({ ...now, ...(typeof patch === "function" ? patch(now) : patch) }), label);
+      set((now) => {
+        const next = { ...now, ...(typeof patch === "function" ? patch(now) : patch) };
+        // The numbers of a list keep their country, whatever is chosen on another page later.
+        return next.table && !next.country ? { ...next, country: home } : next;
+      }, label);
     },
-    [set],
+    [set, home],
   );
   return { bulk, alter, example, table, words, mapping, country, rows: rows ?? (example ? first : null), read, draft, history };
 }

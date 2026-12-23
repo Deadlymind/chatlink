@@ -98,7 +98,7 @@ function Editor({ id, row, own, named, onWrite, onRemove }: Omit<PersonProps, "o
     <div id={id} className="person-open" role="group" aria-labelledby={`${id}-name`}>
       <div className="person-fields">
         <div className="bubble them number-bubble small">
-          <NumberField id={`${id}-number`} view={{ country: named || !bringsCode(row.input) ? row.country : (phone.region ?? row.country), phone, state }} value={row.input} onWrite={write} onChoose={(country) => onWrite({ country }, "country")} />
+          <NumberField id={`${id}-number`} view={{ country: named || !bringsCode(row.input) ? row.country : (phone.region ?? row.country), phone, state }} value={row.input} home={row.country} onWrite={write} onChoose={(country) => onWrite({ country }, "country")} />
         </div>
         {doubts.length ? (
           <ul className="person-doubts">

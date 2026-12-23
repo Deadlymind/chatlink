@@ -1,7 +1,8 @@
-import { getCountries, getCountryCallingCode } from "libphonenumber-js/max";
+import { getCountries, getCountryCallingCode, getExampleNumber } from "libphonenumber-js/max";
+import examples from "libphonenumber-js/mobile/examples";
 import { describe, expect, it } from "vitest";
-import { countriesIn, countryCodes, countryFrom, dialOf, findCountries, popularCountries } from "./countries";
-import { digitsOf, latinDigits } from "./digits";
+import { countriesIn, countryCodes, countryFrom, countryOf, dialOf, findCountries, popularCountries } from "./countries";
+import { digitsOf, isRest, latinDigits } from "./digits";
 import { analyzePhone, cleanPhoneInput, countryAfter } from "./phone";
 
 /** The digits on the right are written down by hand after the plan of each country, not taken from the program. */
@@ -115,9 +116,54 @@ describe("numbers as people write them", () => {
     expect(latinDigits("٤٢ ४२ ৪২ ４２ + ＋")).toBe("42 42 42 42 + +");
     expect(digitsOf("+٤٤ (20)")).toBe("4420");
   });
+  it("tells a number without its code from the next number", () => {
+    const rest = (after: string) => isRest("+49 171 1234567", after);
+    expect([rest("171 1234567"), rest("0171/1234567"), rest("49 171 1234567")]).toEqual([true, true, true]);
+    expect([rest("202 555 0143"), rest("0171 1234568"), rest("7"), rest("")]).toEqual([false, false, false, false]);
+  });
+});
+
+describe("numbers of the whole world", () => {
+  type Mobile = { code: string; digits: string; home: string; abroad: string };
+  const mobiles = getCountries().flatMap((code): Mobile[] => {
+    const found = getExampleNumber(code, examples);
+    return found ? [{ code, digits: found.number.slice(1), home: found.formatNational(), abroad: found.formatInternational() }] : [];
+  });
+  /** What people dial to get out of their country. Everywhere else it is 00. */
+  const waysOut = { US: "011", AU: "0011", JP: "010", TH: "001", KR: "002", SG: "001", HK: "001", ID: "008", BR: "0015", CO: "009", KE: "000", RU: "810", BY: "810" };
+
+  it("reads a number of every country as it is written there and abroad", () => {
+    expect(mobiles.length).toBeGreaterThan(230);
+    const wrong = mobiles.flatMap(({ code, digits, home, abroad }) => {
+      const ways: [raw: string, chosen: string][] = [[home, code], [home.replace(/\D/g, ""), code], [digits, code], [abroad, "US"], [`+${digits}`, "DE"], [`00${digits}`, "FR"], [`00 ${abroad.slice(1)}`, "GB"]];
+      return ways.flatMap(([raw, chosen]) => {
+        const read = analyzePhone(raw, chosen);
+        return read.status === "valid" && read.digits === digits ? [] : [`${raw}, ${chosen} chosen, is ${read.digits || read.message} instead of ${digits}`];
+      });
+    });
+    expect(wrong.join("\n")).toBe("");
+  });
+  it("never makes another number out of one that was dialled from abroad", () => {
+    const wrong = Object.entries(waysOut).flatMap(([from, out]) =>
+      mobiles.flatMap(({ digits }) =>
+        [out, "00"].flatMap((way) => {
+          const read = analyzePhone(`${way} ${digits}`, from);
+          return read.status === "invalid" || read.digits === digits ? [] : [`${way} ${digits} from ${from} is ${read.digits}`];
+        }),
+      ),
+    );
+    expect(wrong.join("\n")).toBe("");
+  });
 });
 
 describe("countries", () => {
+  it("guesses where a visitor is at home from the languages of the browser", () => {
+    expect([countryOf(["it-IT", "it", "en-US"]), countryOf(["pt-BR"]), countryOf(["en-GB", "en"])]).toEqual(["IT", "BR", "GB"]);
+    // Firefox in German says "de" without a country, and "en-US" right after it.
+    expect([countryOf(["de", "en-US", "en"]), countryOf(["uk"]), countryOf(["hi"])]).toEqual(["DE", "UA", "IN"]);
+    // Spanish as in all of Latin America is no country.
+    expect([countryOf(["es-419", "pt-BR"]), countryOf(["es-419"]), countryOf([]), countryOf(["-", "x"])]).toEqual(["BR", "US", "US", "US"]);
+  });
   it("carries the calling codes of the phone library, for every country it knows", () => {
     expect(Object.fromEntries([...countryCodes].sort().map((code) => [code, dialOf(code)]))).toEqual(Object.fromEntries([...getCountries()].sort().map((code) => [code, getCountryCallingCode(code) as string])));
   });

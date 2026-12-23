@@ -245,6 +245,23 @@ test("numbers become the same link in both designs", async ({ page }) => {
     }
 });
 
+test.describe("in a browser from Italy", () => {
+  test.use({ locale: "it-IT" });
+  test("a number without a country is an Italian one in both designs", async ({ page }) => {
+    await mayRead(page);
+    await open(page, "/?lang=en", "classic");
+    // 347 is a mobile network there, and an area code of New York.
+    await there.number(page).fill("347 234 5678");
+    await expect(there.link(page)).toHaveText("https://wa.me/393472345678");
+    await open(page, "/?lang=en", "new");
+    await settle(page);
+    await here.words(page).fill("");
+    await here.number(page).fill("347 234 5678");
+    await page.locator("#generator").getByRole("button", { name: "Copy link", exact: true }).click();
+    await expect.poll(() => clipboard(page)).toBe("https://wa.me/393472345678");
+  });
+});
+
 test("addresses of the classic design still lead to its pages, also the old ones without a slash", async ({ page, request }) => {
   await open(page, "/", "classic");
   const links = new Set<string>();

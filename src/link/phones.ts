@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useSyncExternalStore } from "react";
-import { type CountryCode, fallbackCountry, isCountryCode } from "@/lib/countries";
+import { type CountryCode, countryOf, fallbackCountry } from "@/lib/countries";
 import { useLastCountry } from "@/lib/links";
 import type { PhoneResult } from "@/lib/phone";
 
@@ -58,20 +58,7 @@ export function useWritten(): (digits: string) => string {
 }
 
 let region: CountryCode | undefined;
-function regionOfBrowser(): CountryCode {
-  region ??= (() => {
-    for (const language of navigator.languages ?? [navigator.language]) {
-      try {
-        const found = new Intl.Locale(language).region;
-        if (isCountryCode(found)) return found;
-      } catch {
-        // Not a language tag.
-      }
-    }
-    return fallbackCountry;
-  })();
-  return region;
-}
+const regionOfBrowser = (): CountryCode => (region ??= countryOf(navigator.languages ?? [navigator.language]));
 const never = () => () => undefined;
 const usual = () => fallbackCountry;
 /** The country chosen last time, or the one the browser is set to. */

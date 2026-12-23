@@ -119,10 +119,17 @@ test("reads numbers the way people write them", async ({ page }) => {
   await copyLink("011 44 20 7946 0958", "");
   await expect.poll(() => clipboard(page)).toBe("https://wa.me/442079460958");
   // A number with a code of its own brings its country along, but only for itself.
+  const germany = page.getByRole("button", { name: "+49, Germany. Change country" });
   await number(page).fill("+49 171 1234567");
-  await expect(page.getByRole("button", { name: "+49, Germany. Change country" })).toBeVisible();
+  await expect(germany).toBeVisible();
   await copyLink("202 555 0143", "");
   await expect.poll(() => clipboard(page)).toBe("https://wa.me/12025550143");
+  // Without its code it is still the same number: the code stands beside the field now.
+  await number(page).fill("+49 171 1234567");
+  await expect(germany).toBeVisible();
+  await copyLink("171 1234567", "");
+  await expect.poll(() => clipboard(page)).toBe("https://wa.me/491711234567");
+  await number(page).fill("+1 202 555 0143");
   await page.getByRole("button", { name: /^\+1, United States\. Change country$/ }).click();
   await page.getByRole("combobox", { name: "Search country or code…" }).fill("germ");
   await page.keyboard.press("Enter");
@@ -136,6 +143,26 @@ test("reads numbers the way people write them", async ({ page }) => {
   await expect(tool(page).getByText("These are two numbers. Keep one of them.").first()).toBeVisible();
   await page.waitForTimeout(300);
   expect(await clipboard(page)).toBe("untouched");
+});
+
+test.describe("in a browser from Italy", () => {
+  test.use({ locale: "it-IT" });
+  test("the first number is an Italian one, without choosing a country", async ({ page }) => {
+    await open(page, "/?lang=en");
+    const italy = page.getByRole("button", { name: "+39, Italy. Change country" });
+    await expect(italy).toBeVisible();
+    await expect(tool(page).getByText("390000000000").first()).toBeVisible();
+    // 347 is a mobile network there, and an area code of New York.
+    await number(page).pressSequentially("347 234 5678");
+    await expect(tool(page).getByText("Valid number format", { exact: true }).first()).toBeVisible();
+    await words(page).fill("");
+    await press(tool(page), "Copy link");
+    await expect.poll(() => clipboard(page)).toBe("https://wa.me/393472345678");
+    await page.goto("/website-button/?lang=en");
+    await settle(page);
+    await expect(number(page)).toHaveValue("347 234 5678");
+    await expect(italy).toBeVisible();
+  });
 });
 
 test("fills the gaps of an opening line and writes in bold", async ({ page }) => {
@@ -352,6 +379,23 @@ test("finds a country by the name it has at home, and keeps the list still while
   expect(Math.abs((after?.y ?? 0) - (before?.y ?? 9999))).toBeLessThanOrEqual(1);
   await page.keyboard.press("Enter");
   await expect(page.getByRole("button", { name: "+49, Germany. Change country" })).toBeVisible();
+});
+
+test("keeps the country of a list, whatever is chosen on another page", async ({ page }) => {
+  await open(page, "/bulk/");
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), press(page, "Open a list")]);
+  await chooser.setFiles({ name: "guests.csv", mimeType: "text/csv", buffer: Buffer.from("name,phone\nIda,202 555 0143\n") });
+  await expect(page.getByText("+1 202 555 0143").first()).toBeVisible();
+  await page.waitForTimeout(700);
+  await open(page, "/");
+  await page.getByRole("button", { name: "+1, United States. Change country" }).click();
+  await page.getByRole("combobox", { name: "Search country or code…" }).fill("germ");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "+49, Germany. Change country" })).toBeVisible();
+  // The same digits are a landline in Wuppertal, seen from Germany.
+  await open(page, "/bulk/");
+  await expect(page.getByText("Ida", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("+1 202 555 0143").first()).toBeVisible();
 });
 
 test("says what the customer will read, and shows the customer nothing private", async ({ page }) => {

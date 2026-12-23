@@ -15,3 +15,9 @@ export const digitsOf = (text: string): string => latinDigits(text).replace(/\D/
 
 /** "+49…" and "0049…" say by themselves which country they belong to. */
 export const bringsCode = (text: string): boolean => /^[^\d+]*(?:\+|00)/.test(latinDigits(text));
+
+/** "171 1234567" and "0171 1234567" are what is left of "+49 171 1234567" once somebody has taken the code away. */
+export function isRest(before: string, after: string): boolean {
+  const rest = digitsOf(after).replace(/^0+/, "");
+  return rest.length > 3 && digitsOf(before).endsWith(rest);
+}
